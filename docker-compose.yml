@@ -1,0 +1,88 @@
+version: '3.9'
+
+services:
+  # ─────────────────────────────────────────
+  # PostgreSQL Database
+  # ─────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: webdorm_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-webdorm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-webdorm_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-webdorm_db}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-webdorm} -d ${POSTGRES_DB:-webdorm_db}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - webdorm_network
+
+  # ─────────────────────────────────────────
+  # NestJS Backend
+  # ─────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend/server
+      dockerfile: Dockerfile
+      target: development
+    container_name: webdorm_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/server/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-webdorm}:${POSTGRES_PASSWORD:-webdorm_secret}@postgres:5432/${POSTGRES_DB:-webdorm_db}?schema=public
+      NODE_ENV: development
+    ports:
+      - '3000:3000'
+    volumes:
+      - ./backend/server:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - webdorm_network
+    command: sh -c "npx prisma migrate deploy && npm run start:dev"
+
+  # ─────────────────────────────────────────
+  # Next.js Frontend
+  # ─────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend/client
+      dockerfile: Dockerfile
+      target: development
+    container_name: webdorm_frontend
+    restart: unless-stopped
+    env_file:
+      - ./frontend/client/.env.local
+    environment:
+      NODE_ENV: development
+      BACKEND_URL: http://backend:3000/
+    ports:
+      - '3001:3001'
+    volumes:
+      - ./frontend/client:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    networks:
+      - webdorm_network
+    command: npm run dev -- -p 3001
+
+volumes:
+  postgres_data:
+    name: webdorm_postgres_data
+
+networks:
+  webdorm_network:
+    name: webdorm_network
+    driver: bridge
