@@ -1,0 +1,454 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────
+
+enum Role {
+  GUEST
+  STUDENT
+  ADMIN
+  ACCOUNTANT
+  MASTER
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  RESERVED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentType {
+  RENT
+  UTILITY
+  FINE
+  DEPOSIT
+  OTHER
+}
+
+enum MaintenanceStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum AnnouncementCategory {
+  GENERAL
+  MAINTENANCE
+  PAYMENT
+  EVENT
+  EMERGENCY
+  RULES
+}
+
+enum InventoryCategory {
+  FURNITURE
+  ELECTRONICS
+  APPLIANCE
+  BEDDING
+  CLEANING
+  OTHER
+}
+
+enum InventoryStatus {
+  AVAILABLE
+  IN_USE
+  UNDER_REPAIR
+  DECOMMISSIONED
+}
+
+// ─────────────────────────────────────────
+// CORE ENTITIES
+// ─────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  firstName     String?
+  lastName      String?
+  phone         String?
+  avatarUrl     String?
+  passwordHash  String?
+  role          Role      @default(STUDENT)
+  isActive      Boolean   @default(true)
+  emailVerified DateTime?
+
+  // OAuth
+  googleId      String?   @unique
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  resident          Resident?
+  applications      Application[]
+  announcements     Announcement[]
+  maintenanceRequests MaintenanceRequest[]  @relation("RequestedBy")
+  assignedRequests  MaintenanceRequest[]   @relation("AssignedTo")
+  bookings          Booking[]
+  payments          Payment[]
+  accounts          Account[]
+  sessions          Session[]
+
+  @@map("users")
+}
+
+// NextAuth tables
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─────────────────────────────────────────
+// DORMITORY STRUCTURE
+// ─────────────────────────────────────────
+
+model Dormitory {
+  id          String   @id @default(cuid())
+  name        String
+  address     String
+  description String?
+  totalFloors Int
+  photoUrl    String?
+  phone       String?
+  email       String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  floors      Floor[]
+
+  @@map("dormitories")
+}
+
+model Floor {
+  id           String    @id @default(cuid())
+  number       Int
+  description  String?
+  dormitoryId  String
+
+  dormitory    Dormitory @relation(fields: [dormitoryId], references: [id], onDelete: Cascade)
+  rooms        Room[]
+  commonRooms  CommonRoom[]
+
+  @@unique([dormitoryId, number])
+  @@map("floors")
+}
+
+model Room {
+  id          String     @id @default(cuid())
+  number      String
+  floorId     String
+  capacity    Int        @default(2)
+  status      RoomStatus @default(AVAILABLE)
+  area        Float?     // square meters
+  monthlyRate Float      @default(0)
+  description String?
+  photoUrl    String?
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  floor       Floor      @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  residents   Resident[]
+  applications Application[]
+  maintenanceRequests MaintenanceRequest[]
+  inventory   Inventory[]
+
+  @@unique([floorId, number])
+  @@map("rooms")
+}
+
+model CommonRoom {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  capacity    Int
+  floorId     String?
+  photoUrl    String?
+  isActive    Boolean  @default(true)
+  openTime    String?  // "08:00"
+  closeTime   String?  // "22:00"
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  floor       Floor?   @relation(fields: [floorId], references: [id])
+  bookings    Booking[]
+
+  @@map("common_rooms")
+}
+
+// ─────────────────────────────────────────
+// RESIDENTS
+// ─────────────────────────────────────────
+
+model Resident {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  roomId           String?
+  studentId        String?  @unique  // University student ID
+  faculty          String?
+  year             Int?
+  checkInDate      DateTime?
+  checkOutDate     DateTime?
+  isActive         Boolean  @default(true)
+  emergencyContact String?
+  notes            String?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room             Room?    @relation(fields: [roomId], references: [id])
+  charges          Charge[]
+
+  @@map("residents")
+}
+
+// ─────────────────────────────────────────
+// APPLICATIONS (settlement requests)
+// ─────────────────────────────────────────
+
+model Application {
+  id          String            @id @default(cuid())
+  userId      String
+  roomId      String?
+  status      ApplicationStatus @default(PENDING)
+  message     String?
+  adminNote   String?
+  requestedAt DateTime          @default(now())
+  reviewedAt  DateTime?
+  startDate   DateTime?
+  endDate     DateTime?
+
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room        Room?             @relation(fields: [roomId], references: [id])
+
+  @@map("applications")
+}
+
+// ─────────────────────────────────────────
+// PAYMENTS & CHARGES
+// ─────────────────────────────────────────
+
+model Charge {
+  id          String        @id @default(cuid())
+  residentId  String
+  type        PaymentType
+  amount      Float
+  description String?
+  dueDate     DateTime
+  period      String?       // e.g. "2024-01" for monthly charges
+  isPaid      Boolean       @default(false)
+
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  resident    Resident      @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  payment     Payment?
+
+  @@map("charges")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  userId        String
+  chargeId      String?       @unique
+  amount        Float
+  status        PaymentStatus @default(PENDING)
+  type          PaymentType
+  description   String?
+  paidAt        DateTime?
+  receiptUrl    String?
+  stripeId      String?       // for future Stripe integration
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id])
+  charge        Charge?       @relation(fields: [chargeId], references: [id])
+
+  @@map("payments")
+}
+
+// ─────────────────────────────────────────
+// MAINTENANCE REQUESTS
+// ─────────────────────────────────────────
+
+model MaintenanceRequest {
+  id           String              @id @default(cuid())
+  title        String
+  description  String
+  roomId       String?
+  requestedById String
+  assignedToId  String?
+  status       MaintenanceStatus   @default(OPEN)
+  priority     MaintenancePriority @default(MEDIUM)
+  photoUrl     String?
+  resolvedAt   DateTime?
+  adminNote    String?
+
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  room         Room?               @relation(fields: [roomId], references: [id])
+  requestedBy  User                @relation("RequestedBy", fields: [requestedById], references: [id])
+  assignedTo   User?               @relation("AssignedTo", fields: [assignedToId], references: [id])
+
+  @@map("maintenance_requests")
+}
+
+// ─────────────────────────────────────────
+// BOOKINGS (common rooms)
+// ─────────────────────────────────────────
+
+model Booking {
+  id           String        @id @default(cuid())
+  userId       String
+  commonRoomId String
+  status       BookingStatus @default(PENDING)
+  startTime    DateTime
+  endTime      DateTime
+  purpose      String?
+  attendees    Int?
+  adminNote    String?
+  reviewedAt   DateTime?
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commonRoom   CommonRoom    @relation(fields: [commonRoomId], references: [id], onDelete: Cascade)
+
+  @@map("bookings")
+}
+
+// ─────────────────────────────────────────
+// ANNOUNCEMENTS
+// ─────────────────────────────────────────
+
+model Announcement {
+  id          String               @id @default(cuid())
+  title       String
+  content     String               @db.Text
+  category    AnnouncementCategory @default(GENERAL)
+  authorId    String
+  isPublished Boolean              @default(false)
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  isPinned    Boolean              @default(false)
+  imageUrl    String?
+
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  author      User                 @relation(fields: [authorId], references: [id])
+
+  @@map("announcements")
+}
+
+// ─────────────────────────────────────────
+// INVENTORY
+// ─────────────────────────────────────────
+
+model Inventory {
+  id           String          @id @default(cuid())
+  name         String
+  description  String?
+  category     InventoryCategory
+  status       InventoryStatus @default(AVAILABLE)
+  roomId       String?
+  serialNumber String?         @unique
+  purchaseDate DateTime?
+  purchasePrice Float?
+  photoUrl     String?
+  notes        String?
+
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  room         Room?           @relation(fields: [roomId], references: [id])
+
+  @@map("inventory")
+}
