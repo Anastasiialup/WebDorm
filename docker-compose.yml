@@ -1,9 +1,7 @@
-version: '3.9'
+# Атрибут version видалено, щоб прибрати попередження (obsolete)
 
 services:
-  # ─────────────────────────────────────────
-  # PostgreSQL Database
-  # ─────────────────────────────────────────
+  # 1. База даних (повинна називатися саме 'postgres')
   postgres:
     image: postgres:16-alpine
     container_name: webdorm_postgres
@@ -24,9 +22,7 @@ services:
     networks:
       - webdorm_network
 
-  # ─────────────────────────────────────────
-  # NestJS Backend
-  # ─────────────────────────────────────────
+  # 2. Бекенд (залежить від сервісу 'postgres')
   backend:
     build:
       context: ./backend/server
@@ -38,7 +34,6 @@ services:
       - ./backend/server/.env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-webdorm}:${POSTGRES_PASSWORD:-webdorm_secret}@postgres:5432/${POSTGRES_DB:-webdorm_db}?schema=public
-      NODE_ENV: development
     ports:
       - '3000:3000'
     volumes:
@@ -51,9 +46,29 @@ services:
       - webdorm_network
     command: sh -c "npx prisma migrate deploy && npm run start:dev"
 
-  # ─────────────────────────────────────────
-  # Next.js Frontend
-  # ─────────────────────────────────────────
+  # 3. Prisma Studio (окремий сервіс для вашого UI)
+  prisma-studio:
+    build:
+      context: ./backend/server
+      dockerfile: Dockerfile
+      target: development
+    container_name: webdorm_prisma_studio
+    restart: unless-stopped
+    env_file:
+      - ./backend/server/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-webdorm}:${POSTGRES_PASSWORD:-webdorm_secret}@postgres:5432/${POSTGRES_DB:-webdorm_db}?schema=public
+    ports:
+      - '5555:5555'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - webdorm_network
+    # hostname 0.0.0.0 — це критично важливо для Docker!
+    command: npx prisma studio --port 5555 --hostname 0.0.0.0 --browser none
+
+  # 4. Фронтенд
   frontend:
     build:
       context: ./frontend/client
