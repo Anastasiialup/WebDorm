@@ -4,6 +4,11 @@ stages:
 
 variables:
   NODE_VERSION: "20"
+  DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy"
+  AUTH_SECRET: "dummy-secret-at-least-32-characters-long-for-nextauth"
+  NEXT_PUBLIC_API_ENDPOINT: "http://localhost:3000/"
+  GOOGLE_CLIENT_ID: "dummy"
+  GOOGLE_CLIENT_SECRET: "dummy"
 
 # ───── Backend ─────
 
