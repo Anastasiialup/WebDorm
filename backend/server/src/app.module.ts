@@ -18,6 +18,7 @@ import { DormitoryModule } from './dormitory/dormitory.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { NotificationModule } from './notification/notification.module';
 import { FinanceModule } from './finance/finance.module';
+import { StatsModule } from './stats/stats.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { FinanceModule } from './finance/finance.module';
     InventoryModule,
     NotificationModule,
     FinanceModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [
