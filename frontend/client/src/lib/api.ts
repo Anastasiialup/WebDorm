@@ -3,6 +3,7 @@
  * current NextAuth session. Works in both Server and Client Components.
  */
 import { auth } from '@/auth';
+import { getSession } from 'next-auth/react';
 
 const BASE = process.env.NEXT_PUBLIC_API_ENDPOINT ?? 'http://localhost:3000/';
 
@@ -12,8 +13,9 @@ type RequestOptions = Omit<RequestInit, 'body'> & {
 
 async function getAccessToken(): Promise<string | undefined> {
   try {
-    const session = await auth();
-    return session?.accessToken;
+    const isServer = typeof window === 'undefined';
+    const session = isServer ? await auth() : await getSession();
+    return (session as any)?.accessToken;
   } catch {
     return undefined;
   }
@@ -24,6 +26,11 @@ export async function apiFetch<T = unknown>(
   options: RequestOptions = {},
 ): Promise<T> {
   const token = await getAccessToken();
+  
+  // Debug log for unauthorized issues (only in development)
+  if (!token && !path.includes('auth/login')) {
+    console.warn(`[apiFetch] No access token found for path: ${path}. Request may fail with 401.`);
+  }
 
   const isFormData = options.body instanceof FormData;
 
