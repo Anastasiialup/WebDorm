@@ -9,6 +9,7 @@ export default function ProfilePhotoUpload({
 }: {
   currentAvatarUrl: string | null;
 }) {
+  const [avatarUrl, setAvatarUrl] = useState(currentAvatarUrl);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
@@ -25,15 +26,21 @@ export default function ProfilePhotoUpload({
       const formData = new FormData();
       formData.append('file', file);
 
-      await apiFetch('api/upload/profile-photo', {
+      const res = await apiFetch<{ url: string }>('api/upload/profile-photo', {
         method: 'POST',
         body: formData,
       });
 
-      // Refresh page to load new avatar
+      setAvatarUrl(res.url);
+      
+      // Still refresh in background to sync other components
       router.refresh();
     } catch (err: any) {
-      setError(err.message || 'Error uploading photo');
+      if (err.message?.includes('401')) {
+        setError('Сесія закінчилася. Будь ласка, вийдіть з акаунту та увійдіть знову.');
+      } else {
+        setError(err.message || 'Помилка завантаження фото');
+      }
     } finally {
       setLoading(false);
     }
@@ -46,9 +53,9 @@ export default function ProfilePhotoUpload({
         className="relative w-32 h-32 rounded-full border border-gray-700 bg-gray-800 overflow-hidden group cursor-pointer"
         onClick={() => fileInputRef.current?.click()}
       >
-        {currentAvatarUrl ? (
+        {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={currentAvatarUrl} alt="Profile" className="w-full h-full object-cover" />
+          <img src={avatarUrl} alt="Profile" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-4xl text-gray-500">
             👤

@@ -52,11 +52,10 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md animate-fade-in">
         {/* Header */}
         <div className="mb-8 text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 mb-4">
-            <span className="text-2xl">🏢</span>
-          </div>
-          <h1 className="text-3xl font-bold gradient-text">WebDorm</h1>
-          <p className="text-gray-400 mt-1 text-sm">Система управління гуртожитком ЖПУ</p>
+          <Link href="/" className="inline-block hover:opacity-80 transition-opacity">
+            <img src="/logo.png" alt="WebDorm Logo" className="h-14 w-auto mx-auto" />
+          </Link>
+          <p className="text-gray-400 mt-4 text-sm">Система управління гуртожитком ЖПУ</p>
         </div>
 
         {/* Card */}

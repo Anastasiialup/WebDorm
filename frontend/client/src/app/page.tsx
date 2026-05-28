@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 
 export default async function HomePage() {
   const session = await auth();
-  if (session?.user) redirect('/dashboard');
+  // Allow logged-in users to view the info/landing page, but render appropriate navigation/buttons
 
   return (
     <main className="relative min-h-screen flex flex-col overflow-hidden">
@@ -17,15 +17,18 @@ export default async function HomePage() {
 
       {/* ── Nav ──────────────────────────── */}
       <nav className="relative z-10 flex items-center justify-between px-8 py-5 border-b border-gray-800/60 backdrop-blur-sm">
+        <Link href="/" className="flex items-center">
+          <img src="/logo.png" alt="WebDorm Logo" className="h-15 w-auto hover:opacity-80 transition-opacity" />
+        </Link>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center">
-            <span className="text-lg">🏢</span>
-          </div>
-          <span className="font-bold text-lg gradient-text">WebDorm</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/auth/login" className="btn-ghost">Увійти</Link>
-          <Link href="/auth/register" className="btn-primary">Зареєструватись</Link>
+          {session?.user ? (
+            <Link href="/dashboard" className="btn-primary">Панель керування</Link>
+          ) : (
+            <>
+              <Link href="/auth/login" className="btn-ghost">Увійти</Link>
+              <Link href="/auth/register" className="btn-primary">Зареєструватись</Link>
+            </>
+          )}
         </div>
       </nav>
 
@@ -47,12 +50,20 @@ export default async function HomePage() {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-4">
-          <Link href="/auth/register" className="btn-primary px-7 py-3 text-base">
-            Розпочати роботу →
-          </Link>
-          <Link href="/auth/login" className="btn-secondary px-7 py-3 text-base">
-            Увійти до системи
-          </Link>
+          {session?.user ? (
+            <Link href="/dashboard" className="btn-primary px-7 py-3 text-base" style={{ backgroundColor: '#f965b9', borderColor: '#f965b9', color: '#fff' }}>
+              Перейти до кабінету →
+            </Link>
+          ) : (
+            <>
+              <Link href="/auth/register" className="btn-primary px-7 py-3 text-base" style={{ backgroundColor: '#f965b9', borderColor: '#f965b9', color: '#fff' }}>
+                Розпочати роботу →
+              </Link>
+              <Link href="/auth/login" className="btn-secondary px-7 py-3 text-base">
+                Увійти до системи
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
