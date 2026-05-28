@@ -1,12 +1,20 @@
 import { auth, signOut } from '@/auth';
 import { redirect } from 'next/navigation';
 import ProfilePhotoUpload from '@/components/profile/ProfilePhotoUpload';
+import ProfileForm from '@/components/profile/ProfileForm';
+import { apiFetch } from '@/lib/api';
 
 export default async function ProfilePage() {
   const session = await auth();
   if (!session?.user) redirect('/auth/login');
 
-  const { user } = session;
+  // Fetch fresh data from backend instead of relying on stale session
+  let freshUser: any = null;
+  try {
+    freshUser = await apiFetch('api/upload/me');
+  } catch (e) {
+    freshUser = session.user;
+  }
 
   const roleLabel: Record<string, string> = {
     ADMIN: 'Адміністратор',
@@ -30,25 +38,11 @@ export default async function ProfilePage() {
         {/* Profile Card */}
         <div className="card p-8 flex flex-col items-center text-center gap-6 relative">
           
-          <ProfilePhotoUpload currentAvatarUrl={user.image ?? null} />
-
-          <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-bold text-gray-100">{user.name || user.email}</h2>
-            <p className="text-gray-400">{user.email}</p>
-            <div className="mt-2 text-center">
-              <span className="badge badge-purple">{roleLabel[user.role] ?? user.role}</span>
-            </div>
-          </div>
+          <ProfilePhotoUpload currentAvatarUrl={freshUser.avatarUrl ?? freshUser.image ?? null} />
 
           <div className="w-full h-px bg-gray-800 my-2" />
 
-          {/* Description Section */}
-           <div className="w-full text-left flex flex-col gap-2 p-4 bg-gray-800/30 rounded-xl">
-              <span className="text-xs text-gray-500 uppercase font-semibold">Опис користувача</span>
-              <p className="text-sm text-gray-300">
-                  Використовуйте цей особистий кабінет для керування своїми налаштуваннями. Якщо вам потрібно оновити іншу інформацію, зверніться до адміністратора гуртожитку.
-              </p>
-           </div>
+          <ProfileForm />
         </div>
 
         {/* Action Panel */}

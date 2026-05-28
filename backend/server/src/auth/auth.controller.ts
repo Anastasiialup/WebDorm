@@ -68,6 +68,16 @@ export class AuthController {
   }
 
   // ─────────────────────────────────────────
+  // Google OAuth — token verify (from NextAuth frontend)
+  // ─────────────────────────────────────────
+  @Post('google/token')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Exchange Google ID Token for backend JWT' })
+  async verifyGoogleToken(@Body('idToken') idToken: string) {
+    return this.authService.googleLoginWithIdToken(idToken);
+  }
+
+  // ─────────────────────────────────────────
   // Refresh tokens
   // ─────────────────────────────────────────
   @Post('refresh')

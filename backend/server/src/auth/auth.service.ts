@@ -10,6 +10,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { Role } from '@prisma/client';
+import { OAuth2Client } from 'google-auth-library';
 
 export interface AuthTokens {
   accessToken: string;
@@ -29,11 +30,15 @@ export interface AuthResponse extends AuthTokens {
 
 @Injectable()
 export class AuthService {
+  private googleClient: OAuth2Client;
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
     private config: ConfigService,
-  ) {}
+  ) {
+    this.googleClient = new OAuth2Client(this.config.get<string>('GOOGLE_CLIENT_ID'));
+  }
 
   // ─────────────────────────────────────────
   // Register
@@ -117,6 +122,30 @@ export class AuthService {
     }
 
     return { ...this.generateTokens(user.id, user.email, user.role), user: this.sanitize(user) };
+  }
+
+  // ─────────────────────────────────────────
+  // Google OAuth — Verify idToken
+  // ─────────────────────────────────────────
+  async googleLoginWithIdToken(idToken: string): Promise<AuthResponse> {
+    try {
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken,
+        audience: this.config.get<string>('GOOGLE_CLIENT_ID'),
+      });
+      const payload = ticket.getPayload();
+      if (!payload || !payload.email) throw new UnauthorizedException('Invalid Google Token');
+      
+      return this.googleLogin({
+        googleId: payload.sub,
+        email: payload.email,
+        firstName: payload.given_name || 'Студент',
+        lastName: payload.family_name || '',
+        avatarUrl: payload.picture,
+      });
+    } catch (e) {
+      throw new UnauthorizedException('Invalid Google Token');
+    }
   }
 
   // ─────────────────────────────────────────

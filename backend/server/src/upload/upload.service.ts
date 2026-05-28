@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import ImageKit from 'imagekit';
 import { PrismaService } from '../prisma/prisma.service';
@@ -24,7 +24,7 @@ export class UploadService {
   async uploadProfilePhoto(userId: string, file: any): Promise<string> {
     try {
       const response = await this.imagekit.upload({
-        file: file.buffer.toString('base64'), // required for multer buffer
+        file: file.buffer, 
         fileName: `profile_${userId}_${Date.now()}.${file.mimetype.split('/')[1] || 'jpg'}`,
         folder: '/profile-photos/',
       });
@@ -40,5 +40,72 @@ export class UploadService {
       console.error('ImageKit upload error', error);
       throw new InternalServerErrorException('Failed to upload image');
     }
+  }
+
+  async uploadApplicationDocument(userId: string, file: any): Promise<string> {
+    try {
+      const originalExt = file.originalname.split('.').pop() || 'jpg';
+      const response = await this.imagekit.upload({
+        file: file.buffer,
+        fileName: `${file.originalname.split('.')[0]}_${Date.now()}.${originalExt}`,
+        folder: `/requests/${userId}/`,
+      });
+      return response.url;
+    } catch (error) {
+      console.error('ImageKit Upload Error:', error);
+      throw new BadRequestException('Failed to upload document');
+    }
+  }
+
+  async uploadAdImage(file: any): Promise<string> {
+    try {
+      const response = await this.imagekit.upload({
+        file: file.buffer,
+        fileName: `ad_${Date.now()}.${file.mimetype.split('/')[1] || 'jpg'}`,
+        folder: '/ads/',
+      });
+      return response.url;
+    } catch (error) {
+      console.error('ImageKit Upload Error:', error);
+      throw new BadRequestException('Failed to upload ad image');
+    }
+  }
+
+  async uploadCommonRoomImage(file: any): Promise<string> {
+    try {
+      const response = await this.imagekit.upload({
+        file: file.buffer,
+        fileName: `common_room_${Date.now()}.${file.mimetype.split('/')[1] || 'jpg'}`,
+        folder: '/common_room/',
+      });
+      return response.url;
+    } catch (error) {
+      console.error('ImageKit Upload Error:', error);
+      throw new BadRequestException('Failed to upload common room image');
+    }
+  }
+
+  async uploadDormitoryImage(file: any): Promise<string> {
+    try {
+      const response = await this.imagekit.upload({
+        file: file.buffer,
+        fileName: `dormitory_${Date.now()}.${file.mimetype.split('/')[1] || 'jpg'}`,
+        folder: '/dormitory/',
+      });
+      return response.url;
+    } catch (error) {
+      console.error('ImageKit Upload Error:', error);
+      throw new BadRequestException('Failed to upload dormitory image');
+    }
+  }
+
+  async updateProfile(userId: string, data: { firstName?: string; lastName?: string; patronymic?: string; phone?: string; address?: string; bio?: string }) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...data,
+        name: `${data.firstName || ''} ${data.patronymic || ''} ${data.lastName || ''}`.replace(/\s+/g, ' ').trim(),
+      },
+    });
   }
 }

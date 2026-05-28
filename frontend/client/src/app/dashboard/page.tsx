@@ -16,9 +16,13 @@ export default async function DashboardPage() {
   return (
     <div className="min-h-screen bg-gray-950">
       {/* ── Sidebar + layout shell ─ to be built in next module ── */}
-      <div className="flex items-center justify-center min-h-screen flex-col gap-4 animate-fade-in">
-        <div className="card p-10 max-w-lg w-full text-center">
-          <div className="text-5xl mb-4">👋</div>
+      <div className="py-12 px-6 flex items-center justify-center flex-col gap-4 animate-fade-in">
+        <div className="card p-10 max-w-4xl w-full text-center">
+          <div className="flex justify-center mb-6">
+            <a href="/" title="Перейти на головну сторінку">
+              <img src="/Logo.png" alt="WebDorm Logo" className="h-16 w-auto hover:scale-105 transition-all cursor-pointer drop-shadow-lg" />
+            </a>
+          </div>
           <h1 className="text-2xl font-bold gradient-text mb-2">
             Привіт, {user.name ?? user.email}!
           </h1>
@@ -26,19 +30,39 @@ export default async function DashboardPage() {
             Ви увійшли як{' '}
             <span className="badge badge-purple">{roleLabel[user.role] ?? user.role}</span>
           </p>
-          
-          <div className="mb-8">
-            <a href="/dashboard/profile" className="btn-secondary w-full">
-              👤 Особистий кабінет (Налаштування)
-            </a>
-          </div>
 
-          <div className="grid grid-cols-2 gap-3 text-left">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 text-left">
+            {/* Common for all roles */}
+            <a href="/dashboard/profile" className="card-hover p-4">
+              <div className="text-2xl mb-2">👤</div>
+              <div className="font-medium text-sm">Мій кабінет</div>
+            </a>
+            <a href="/dashboard/plans" className="card-hover p-4 border-emerald-500/30 bg-emerald-500/5">
+              <div className="text-2xl mb-2">🗺️</div>
+              <div className="font-medium text-sm text-emerald-400">{user.role === 'STUDENT' ? 'План гуртожитку' : 'Плани гуртожитків'}</div>
+            </a>
+            <a href="/dashboard/info" className="card-hover p-4 border-blue-500/30 bg-blue-500/5">
+              <div className="text-2xl mb-2">ℹ️</div>
+              <div className="font-medium text-sm text-blue-400">Інформація та Підтримка</div>
+            </a>
+
             {user.role === 'ADMIN' && (
               <>
+                <a href="/admin/dormitories" className="card-hover p-4">
+                  <div className="text-2xl mb-2">🏢</div>
+                  <div className="font-medium text-sm">Гуртожитки</div>
+                </a>
                 <a href="/admin/rooms" className="card-hover p-4">
                   <div className="text-2xl mb-2">🏠</div>
-                  <div className="font-medium text-sm">Кімнати</div>
+                  <div className="font-medium text-sm">Житлові кімнати</div>
+                </a>
+                <a href="/admin/inventory" className="card-hover p-4">
+                  <div className="text-2xl mb-2">📦</div>
+                  <div className="font-medium text-sm">Інвентар</div>
+                </a>
+                <a href="/admin/rooms/common" className="card-hover p-4 border-indigo-500/30 bg-indigo-500/5">
+                  <div className="text-2xl mb-2">🏋️</div>
+                  <div className="font-medium text-sm text-indigo-300">Спільні приміщення</div>
                 </a>
                 <a href="/admin/residents" className="card-hover p-4">
                   <div className="text-2xl mb-2">👥</div>
@@ -52,37 +76,53 @@ export default async function DashboardPage() {
                   <div className="text-2xl mb-2">📢</div>
                   <div className="font-medium text-sm">Оголошення</div>
                 </a>
+                <a href="/admin/staff" className="card-hover p-4">
+                  <div className="text-2xl mb-2">👔</div>
+                  <div className="font-medium text-sm">Персонал</div>
+                </a>
               </>
             )}
             {user.role === 'STUDENT' && (
               <>
-                <a href="/dashboard/profile" className="card-hover p-4">
-                  <div className="text-2xl mb-2">👤</div>
-                  <div className="font-medium text-sm">Мій кабінет</div>
+                <a href="/dashboard/payments" className="card-hover p-4 border-emerald-500/30 bg-emerald-500/5">
+                  <div className="text-2xl mb-2">💳</div>
+                  <div className="font-medium text-sm text-emerald-400">Оплата</div>
                 </a>
-                <a href="/bookings" className="card-hover p-4">
+                <a href="/dashboard/applications" className="card-hover p-4">
+                  <div className="text-2xl mb-2">📝</div>
+                  <div className="font-medium text-sm">Мої заяви</div>
+                </a>
+                <a href="/dashboard/bookings" className="card-hover p-4">
                   <div className="text-2xl mb-2">📅</div>
                   <div className="font-medium text-sm">Бронювання</div>
                 </a>
                 <a href="/maintenance" className="card-hover p-4">
                   <div className="text-2xl mb-2">🔧</div>
-                  <div className="font-medium text-sm">Заявки</div>
+                  <div className="font-medium text-sm">Тех. заявки</div>
                 </a>
                 <a href="/announcements" className="card-hover p-4">
                   <div className="text-2xl mb-2">📢</div>
                   <div className="font-medium text-sm">Оголошення</div>
                 </a>
+                <a href="/dashboard/pass" className="card-hover p-4 border-indigo-500/30 bg-indigo-500/5">
+                  <div className="text-2xl mb-2">🎫</div>
+                  <div className="font-medium text-sm text-indigo-300">Перепустка</div>
+                </a>
               </>
             )}
             {user.role === 'ACCOUNTANT' && (
               <>
-                <a href="/admin/finance" className="card-hover p-4">
+                <a href="/admin/finance" className="card-hover p-4 border-indigo-500/30 bg-indigo-500/5">
                   <div className="text-2xl mb-2">💳</div>
-                  <div className="font-medium text-sm">Фінанси</div>
+                  <div className="font-medium text-sm text-indigo-300">Оплата</div>
                 </a>
-                <a href="/admin/finance/reports" className="card-hover p-4">
+                <a href="/admin/finance/reports" className="card-hover p-4 border-emerald-500/30 bg-emerald-500/5">
                   <div className="text-2xl mb-2">📊</div>
-                  <div className="font-medium text-sm">Звіти</div>
+                  <div className="font-medium text-sm text-emerald-300">Звіти</div>
+                </a>
+                <a href="/admin/finance/debtors" className="card-hover p-4 border-rose-500/30 bg-rose-500/5">
+                  <div className="text-2xl mb-2">🚨</div>
+                  <div className="font-medium text-sm text-rose-300">Боржники</div>
                 </a>
               </>
             )}
