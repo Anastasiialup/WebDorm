@@ -108,12 +108,23 @@ model User {
   name          String?
   firstName     String?
   lastName      String?
+  patronymic    String?
   phone         String?
+  bio           String? @db.Text
   avatarUrl     String?
   passwordHash  String?
   role          Role      @default(STUDENT)
   isActive      Boolean   @default(true)
   emailVerified DateTime?
+  address       String?   // Format: City, Street, Number
+
+  // Notifications
+  telegramChatId       String?   @unique
+  telegramLinkToken    String?   @unique
+  notifyViaTelegram    Boolean   @default(false)
+  notifyViaEmail       Boolean   @default(false)
+  hasTuitionDebt       Boolean   @default(false)
+  tuitionDebtMessage   String?
 
   // OAuth
   googleId      String?   @unique
@@ -131,6 +142,7 @@ model User {
   payments          Payment[]
   accounts          Account[]
   sessions          Session[]
+  pollVotes         PollVote[]
 
   @@map("users")
 }
@@ -185,8 +197,20 @@ model Dormitory {
   name        String
   address     String
   description String?
-  totalFloors Int
-  photoUrl    String?
+  type                 String?  // corridor, block, etc.
+  totalFloors          Int
+  roomsPerBlock        Int?
+  blocksPerFloor       Int?
+  hasElevator          Boolean  @default(false)
+  hasDisabledAmenities Boolean  @default(false)
+  photoUrl             String?
+  planDocumentUrl      String?
+  planPhotos           String[] @default([])
+  hasShelter           Boolean  @default(false)
+  shelterLocation      String?
+  shelterMapUrl        String?
+  hasFirstAidStation   Boolean  @default(false)
+  firstAidStationLocation String?
   phone       String?
   email       String?
 
@@ -194,6 +218,9 @@ model Dormitory {
   updatedAt   DateTime @updatedAt
 
   floors      Floor[]
+  commonRooms CommonRoom[]
+  announcements Announcement[]
+  maintenanceRequests MaintenanceRequest[]
 
   @@map("dormitories")
 }
@@ -202,11 +229,16 @@ model Floor {
   id           String    @id @default(cuid())
   number       Int
   description  String?
+  staffRoomsCount Int @default(0)
+  restroomsCount  Int @default(0)
+  showersCount    Int @default(0)
+  kitchensCount   Int @default(0)
+  otherRoomsInfo  String?
+  fireExtinguisherLocation String?
   dormitoryId  String
 
   dormitory    Dormitory @relation(fields: [dormitoryId], references: [id], onDelete: Cascade)
   rooms        Room[]
-  commonRooms  CommonRoom[]
 
   @@unique([dormitoryId, number])
   @@map("floors")
@@ -218,6 +250,7 @@ model Room {
   floorId     String
   capacity    Int        @default(2)
   status      RoomStatus @default(AVAILABLE)
+  isFurnished Boolean    @default(false)
   area        Float?     // square meters
   monthlyRate Float      @default(0)
   description String?
@@ -241,16 +274,17 @@ model CommonRoom {
   name        String
   description String?
   capacity    Int
-  floorId     String?
+  dormitoryId String?
   photoUrl    String?
   isActive    Boolean  @default(true)
   openTime    String?  // "08:00"
   closeTime   String?  // "22:00"
+  availableDays String? // "1,2,3,4,5"
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  floor       Floor?   @relation(fields: [floorId], references: [id])
+  dormitory   Dormitory? @relation(fields: [dormitoryId], references: [id])
   bookings    Booking[]
 
   @@map("common_rooms")
@@ -269,6 +303,8 @@ model Resident {
   year             Int?
   checkInDate      DateTime?
   checkOutDate     DateTime?
+  hasBenefits      Boolean  @default(false)
+  paidUntil        DateTime?
   isActive         Boolean  @default(true)
   emergencyContact String?
   notes            String?
@@ -298,6 +334,14 @@ model Application {
   reviewedAt  DateTime?
   startDate   DateTime?
   endDate     DateTime?
+
+  // Documents
+  applicationDocUrl String?
+  passportUrl    String?
+  idCodeUrl      String?
+  photo3x4Url    String?
+  medicalCertUrl String?
+  benefitCertUrl String?
 
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -373,6 +417,8 @@ model MaintenanceRequest {
   updatedAt    DateTime            @updatedAt
 
   room         Room?               @relation(fields: [roomId], references: [id])
+  dormitoryId  String?
+  dormitory    Dormitory?          @relation(fields: [dormitoryId], references: [id])
   requestedBy  User                @relation("RequestedBy", fields: [requestedById], references: [id])
   assignedTo   User?               @relation("AssignedTo", fields: [assignedToId], references: [id])
 
@@ -413,19 +459,37 @@ model Announcement {
   title       String
   content     String               @db.Text
   category    AnnouncementCategory @default(GENERAL)
+  type        String               @default("POST") // POST, POLL, TABLE
+  metadata    Json?                // Store poll options or table data
   authorId    String
   isPublished Boolean              @default(false)
   publishedAt DateTime?
   expiresAt   DateTime?
   isPinned    Boolean              @default(false)
   imageUrl    String?
-
+  dormitoryId String?
+  dormitory   Dormitory?           @relation(fields: [dormitoryId], references: [id])
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
 
   author      User                 @relation(fields: [authorId], references: [id])
+  votes       PollVote[]
 
   @@map("announcements")
+}
+
+model PollVote {
+  id             String       @id @default(cuid())
+  userId         String
+  announcementId String
+  optionIndex    Int
+  createdAt      DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id])
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, announcementId])
+  @@map("poll_votes")
 }
 
 // ─────────────────────────────────────────
