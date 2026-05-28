@@ -1,4 +1,5 @@
 'use client';
+// Digital Pass Screen with QR code generation
 
 import { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/api';
