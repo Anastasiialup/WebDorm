@@ -1,3 +1,4 @@
+﻿// Student housing applications service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApplicationStatus } from '@prisma/client';
@@ -90,3 +91,4 @@ export class ApplicationService {
     return this.prisma.application.delete({ where: { id } });
   }
 }
+
