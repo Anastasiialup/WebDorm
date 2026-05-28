@@ -17,9 +17,20 @@
     @apply scroll-smooth;
   }
 
-  body {
-    @apply bg-gray-950 text-gray-100;
+  body.bg-gray-950, body {
+    background-color: transparent !important;
+    background-image: url('/Wallp.jpg') !important;
+    background-attachment: fixed !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: cover !important;
     font-family: var(--font-inter);
+    color: #f3f4f6 !important;
+  }
+
+  /* Make background color of main wrapper divs transparent so the wallpaper is visible */
+  div.bg-gray-950, main.bg-gray-950 {
+    background-color: transparent !important;
   }
 
   ::selection {
@@ -114,6 +125,44 @@
   /* ─── Stat card ──────────────────────── */
   .stat-card {
     @apply rounded-2xl border border-gray-800/80 bg-gray-900/70 backdrop-blur-sm p-5 flex flex-col gap-1;
+  }
+
+  /* ─── Premium Tables ─────────────────── */
+  .webdorm-table-wrapper {
+    @apply overflow-x-auto rounded-xl border border-gray-800 bg-gray-900/40 shadow-xl shadow-black/30;
+  }
+
+  .webdorm-table {
+    @apply w-full border-collapse text-left text-sm text-gray-300;
+  }
+
+  .webdorm-table th {
+    @apply bg-gray-900/90 text-xs font-bold text-gray-300 tracking-wider py-4 px-6 uppercase border-b border-r last:border-r-0 border-gray-800;
+  }
+
+  .webdorm-table td {
+    @apply py-4 px-6 border-b last:border-b-0 border-r last:border-r-0 border-gray-800/40 text-sm align-middle;
+  }
+
+  .webdorm-table tbody tr {
+    @apply transition-colors duration-150 hover:bg-indigo-500/[0.04] odd:bg-gray-900/20;
+  }
+
+  /* General Table styles fallback */
+  table:not(.webdorm-table) {
+    @apply w-full border-collapse text-left text-sm text-gray-300 rounded-xl overflow-hidden border border-gray-800 bg-gray-900/40 shadow-lg shadow-black/20;
+  }
+
+  table:not(.webdorm-table) th {
+    @apply bg-gray-900/90 text-xs font-bold text-gray-300 tracking-wider py-3.5 px-5 uppercase border-b border-r last:border-r-0 border-gray-800;
+  }
+
+  table:not(.webdorm-table) td {
+    @apply py-3.5 px-5 border-b last:border-b-0 border-r last:border-r-0 border-gray-800/40 text-sm align-middle;
+  }
+
+  table:not(.webdorm-table) tbody tr {
+    @apply transition-colors duration-150 hover:bg-indigo-500/[0.03] odd:bg-gray-900/10;
   }
 }
 
