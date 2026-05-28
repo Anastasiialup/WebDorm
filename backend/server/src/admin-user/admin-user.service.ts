@@ -1,3 +1,4 @@
+﻿// Admin residents and staff service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
@@ -65,7 +66,7 @@ export class AdminUserService {
         patronymic: user.patronymic,
         email: user.email,
         phone: user.phone,
-        roomNumber: room ? `${dormName ? dormName + ' - ' : ''}Кімн. ${room.number}` : 'Не заселено',
+        roomNumber: room ? `${dormName ? dormName + ' - ' : ''}РљС–РјРЅ. ${room.number}` : 'РќРµ Р·Р°СЃРµР»РµРЅРѕ',
         paymentStatus: user.payments?.[0]?.status || 'NO_DATA',
         applicationStatus: user.applications?.[0]?.status || 'NO_DATA',
         isActive: user.isActive,
@@ -212,7 +213,7 @@ export class AdminUserService {
 
     if (isNewCheckIn) {
       const now = new Date();
-      const monthNames = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+      const monthNames = ['СЃС–С‡РµРЅСЊ', 'Р»СЋС‚РёР№', 'Р±РµСЂРµР·РµРЅСЊ', 'РєРІС–С‚РµРЅСЊ', 'С‚СЂР°РІРµРЅСЊ', 'С‡РµСЂРІРµРЅСЊ', 'Р»РёРїРµРЅСЊ', 'СЃРµСЂРїРµРЅСЊ', 'РІРµСЂРµСЃРµРЅСЊ', 'Р¶РѕРІС‚РµРЅСЊ', 'Р»РёСЃС‚РѕРїР°Рґ', 'РіСЂСѓРґРµРЅСЊ'];
       
       const rate = room.monthlyRate || 800;
       const discount = resident.hasBenefits ? 0.5 : 1.0;
@@ -223,7 +224,7 @@ export class AdminUserService {
           residentId: resident.id,
           type: 'RENT',
           amount: finalAmount,
-          description: `Оплата за проживання (${monthNames[now.getMonth()]} ${now.getFullYear()})`,
+          description: `РћРїР»Р°С‚Р° Р·Р° РїСЂРѕР¶РёРІР°РЅРЅСЏ (${monthNames[now.getMonth()]} ${now.getFullYear()})`,
           dueDate: new Date(now.getFullYear(), now.getMonth() + 1, 10), // Due by the 10th of next month
           period: `${(now.getMonth() + 1).toString().padStart(2, '0')}.${now.getFullYear()}`,
           isPaid: false
@@ -234,3 +235,4 @@ export class AdminUserService {
     return resident;
   }
 }
+
