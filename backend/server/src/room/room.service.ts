@@ -1,3 +1,4 @@
+﻿// Dormitory rooms service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RoomStatus } from '@prisma/client';
@@ -133,3 +134,4 @@ export class RoomService {
     });
   }
 }
+
