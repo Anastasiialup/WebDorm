@@ -1,3 +1,4 @@
+﻿// Common room booking service
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BookingStatus } from '@prisma/client';
@@ -42,7 +43,7 @@ export class BookingService {
     });
 
     if (overlapping) {
-      throw new BadRequestException('Цей час вже заброньовано');
+      throw new BadRequestException('Р¦РµР№ С‡Р°СЃ РІР¶Рµ Р·Р°Р±СЂРѕРЅСЊРѕРІР°РЅРѕ');
     }
 
     return this.prisma.booking.create({
@@ -71,3 +72,4 @@ export class BookingService {
     });
   }
 }
+
