@@ -1,9 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+
+function generateCaptcha() {
+  const a = Math.floor(Math.random() * 20) + 1;
+  const b = Math.floor(Math.random() * 15) + 1;
+  const ops = ['+', '-'] as const;
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  const answer = op === '+' ? a + b : a - b;
+  return { question: `${a} ${op} ${b} = ?`, answer };
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,9 +25,30 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  // CAPTCHA
+  const [captcha, setCaptcha] = useState<{ question: string; answer: number } | null>(null);
+  const [captchaInput, setCaptchaInput] = useState('');
+
+  const refreshCaptcha = useCallback(() => {
+    setCaptcha(generateCaptcha());
+    setCaptchaInput('');
+  }, []);
+
+  useEffect(() => {
+    refreshCaptcha();
+  }, [refreshCaptcha]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+
+    // Validate CAPTCHA
+    if (!captcha || Number(captchaInput) !== captcha.answer) {
+      setError('Невірна відповідь на CAPTCHA. Спробуйте ще раз.');
+      refreshCaptcha();
+      return;
+    }
+
     setLoading(true);
 
     const res = await signIn('credentials', {
@@ -117,6 +147,33 @@ export default function LoginPage() {
                 required
                 autoComplete="current-password"
               />
+            </div>
+
+            {/* CAPTCHA */}
+            <div>
+              <label htmlFor="login-captcha" className="label">Перевірка безпеки</label>
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 bg-gray-800/80 border border-gray-700 rounded-xl px-4 py-2.5 font-mono text-indigo-400 text-base tracking-wider select-none">
+                  {captcha?.question}
+                </div>
+                <input
+                  id="login-captcha"
+                  type="number"
+                  className="input flex-1"
+                  placeholder="Відповідь"
+                  value={captchaInput}
+                  onChange={(e) => setCaptchaInput(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={refreshCaptcha}
+                  className="text-gray-500 hover:text-indigo-400 transition-colors text-lg"
+                  title="Оновити CAPTCHA"
+                >
+                  🔄
+                </button>
+              </div>
             </div>
 
             {error && (

@@ -19,7 +19,7 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 @ApiTags('Admin Users')
 @Controller('admin/users')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN)
+@Roles(Role.ADMIN, Role.WATCHMAN)
 @ApiBearerAuth()
 export class AdminUserController {
   constructor(private readonly adminUserService: AdminUserService) {}
@@ -35,6 +35,7 @@ export class AdminUserController {
   }
 
   @Post()
+  @Roles(Role.ADMIN) // Only ADMIN can create users
   async createUser(@Body() data: any) {
     return this.adminUserService.createUser(data);
   }
@@ -45,6 +46,7 @@ export class AdminUserController {
   }
 
   @Delete(':id')
+  @Roles(Role.ADMIN) // Only ADMIN can delete users
   async deleteUser(@Param('id') id: string) {
     return this.adminUserService.deleteUser(id);
   }

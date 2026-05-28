@@ -1,4 +1,4 @@
-﻿// Admin residents and staff service
+// Admin residents and staff service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Role } from '@prisma/client';
@@ -104,6 +104,12 @@ export class AdminUserService {
           phone: true,
           role: true,
           isActive: true,
+          managedDormitories: {
+            select: {
+              id: true,
+              name: true,
+            }
+          }
         },
         skip: Number(skip),
         take: Number(take),
@@ -116,11 +122,18 @@ export class AdminUserService {
   }
 
   async createUser(data: any) {
+    const { managedDormitoryIds, ...userData } = data;
+    
     // Generate a placeholder password if none is provided
     // In a real app, send an invite email.
     return this.prisma.user.create({
       data: {
-        ...data,
+        ...userData,
+        ...(managedDormitoryIds && {
+          managedDormitories: {
+            connect: managedDormitoryIds.map((id: string) => ({ id }))
+          }
+        })
       }
     });
   }
@@ -129,13 +142,18 @@ export class AdminUserService {
     const user = await this.prisma.user.findUnique({ where: { id }, include: { resident: true } });
     if (!user) throw new NotFoundException('User not found');
 
-    const { hasBenefits, paidUntil, ...userData } = data;
+    const { hasBenefits, paidUntil, managedDormitoryIds, ...userData } = data;
 
     const updatedUser = await this.prisma.user.update({
       where: { id },
       data: {
         ...userData,
-        name: `${userData.firstName || user.firstName || ''} ${userData.patronymic || user.patronymic || ''} ${userData.lastName || user.lastName || ''}`.replace(/\s+/g, ' ').trim()
+        name: `${userData.firstName || user.firstName || ''} ${userData.patronymic || user.patronymic || ''} ${userData.lastName || user.lastName || ''}`.replace(/\s+/g, ' ').trim(),
+        ...(managedDormitoryIds !== undefined && {
+          managedDormitories: {
+            set: managedDormitoryIds.map((did: string) => ({ id: did }))
+          }
+        })
       }
     });
 

@@ -1,0 +1,87 @@
+stages:
+  - build
+  - lint
+
+variables:
+  NODE_VERSION: "20"
+
+# ───── Backend ─────
+
+backend:build:
+  stage: build
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - cd backend/server
+    - npm ci --prefer-offline
+    - npx prisma generate
+    - npm run build
+  cache:
+    key: backend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/server/node_modules/
+  only:
+    - main
+    - merge_requests
+
+backend:lint:
+  stage: lint
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - cd backend/server
+    - npm ci --prefer-offline
+    - npx prisma generate
+    - npm run lint || true
+  cache:
+    key: backend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - backend/server/node_modules/
+  only:
+    - main
+    - merge_requests
+  allow_failure: true
+
+# ───── Frontend ─────
+
+frontend:build:
+  stage: build
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - cd frontend/client
+    - npm ci --prefer-offline
+    - npm run build
+  cache:
+    key: frontend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - frontend/client/node_modules/
+      - frontend/client/.next/cache/
+  only:
+    - main
+    - merge_requests
+
+frontend:lint:
+  stage: lint
+  image: node:${NODE_VERSION}-alpine
+  script:
+    - cd frontend/client
+    - npm ci --prefer-offline
+    - npm run lint || true
+  cache:
+    key: frontend-${CI_COMMIT_REF_SLUG}
+    paths:
+      - frontend/client/node_modules/
+  only:
+    - main
+    - merge_requests
+  allow_failure: true
+
+# ───── Tests (placeholder for future) ─────
+# test:
+#   stage: test
+#   image: node:${NODE_VERSION}-alpine
+#   script:
+#     - cd backend/server
+#     - npm ci --prefer-offline
+#     - npm test
+#   only:
+#     - main
+#     - merge_requests

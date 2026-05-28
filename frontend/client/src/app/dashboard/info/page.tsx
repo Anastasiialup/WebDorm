@@ -181,6 +181,123 @@ export default function InfoPage() {
           </div>
 
         </div>
+
+        {/* Dormitory Rules Section */}
+        <div className="card p-6 md:p-8 space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-100 flex items-center gap-2">
+              <span>📜</span> Правила проживання у гуртожитку
+            </h2>
+            <p className="text-sm text-gray-400 mt-1">
+              Кожен мешканець зобов'язаний дотримуватися нижченаведених правил. Порушення може призвести до дисциплінарних стягнень, аж до виселення.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Quiet Hours */}
+            <div className="p-4 bg-gray-900/50 rounded-xl border border-gray-800">
+              <h3 className="font-bold text-gray-200 flex items-center gap-2 mb-2">🌙 Режим тиші</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>З 22:00 до 07:00 у будні дні (Пн–Пт)</li>
+                <li>З 23:00 до 09:00 у вихідні та святкові дні</li>
+                <li>Заборонено використання гучних електроприладів (пилосос, стіральна машина) під час тиші</li>
+                <li>Музичні інструменти та гучний звук — тільки до 21:00</li>
+              </ul>
+            </div>
+
+            {/* Guests Policy */}
+            <div className="p-4 bg-gray-900/50 rounded-xl border border-gray-800">
+              <h3 className="font-bold text-gray-200 flex items-center gap-2 mb-2">👥 Гостьовий режим</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Гості допускаються з 08:00 до 22:00</li>
+                <li>Мешканець несе повну відповідальність за свого гостя</li>
+                <li>Гість зобов'язаний пред'явити документ на прохідній</li>
+                <li>Ночівля гостей заборонена без письмового дозволу коменданта</li>
+                <li>Максимум 2 гості одночасно на кімнату</li>
+              </ul>
+            </div>
+
+            {/* Hygiene */}
+            <div className="p-4 bg-gray-900/50 rounded-xl border border-gray-800">
+              <h3 className="font-bold text-gray-200 flex items-center gap-2 mb-2">🧹 Санітарні норми та чистота</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Щотижневе прибирання кімнати — обов'язкове</li>
+                <li>Чергування на поверсі за графіком (кухня, коридор, санвузол)</li>
+                <li>Вологе прибирання місць загального користування</li>
+                <li>Харчові відходи виносити щоденно</li>
+                <li>Заборонено зберігати швидкопсувні продукти поза холодильником</li>
+              </ul>
+            </div>
+
+            {/* Fire Safety */}
+            <div className="p-4 bg-red-900/10 rounded-xl border border-red-500/20">
+              <h3 className="font-bold text-red-300 flex items-center gap-2 mb-2">🔥 Пожежна безпека</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Категорично заборонено використовувати обігрівачі, кип'ятильники та мультиварки без дозволу</li>
+                <li>Заборонено блокувати евакуаційні виходи та загромаджувати коридори</li>
+                <li>Кожен мешканець має знати план евакуації свого поверху</li>
+                <li>Не залишайте електроприлади ввімкненими без нагляду</li>
+                <li>Про несправності електромережі негайно повідомляти адміністрацію</li>
+              </ul>
+            </div>
+
+            {/* Prohibited Activities */}
+            <div className="p-4 bg-red-900/10 rounded-xl border border-red-500/20">
+              <h3 className="font-bold text-red-300 flex items-center gap-2 mb-2">🚫 Категорично заборонено</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Вживання алкогольних напоїв та наркотичних речовин</li>
+                <li>Куріння на території гуртожитку (включаючи електронні сигарети)</li>
+                <li>Зберігання зброї, вибухових та легкозаймистих речовин</li>
+                <li>Утримання домашніх тварин</li>
+                <li>Азартні ігри на гроші</li>
+                <li>Самовільне переселення та обмін кімнатами</li>
+              </ul>
+            </div>
+
+            {/* Property Rules */}
+            <div className="p-4 bg-gray-900/50 rounded-xl border border-gray-800">
+              <h3 className="font-bold text-gray-200 flex items-center gap-2 mb-2">🏠 Майно та обладнання</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Мешканець несе матеріальну відповідальність за інвентар кімнати</li>
+                <li>Заборонено переміщення меблів між кімнатами без дозволу</li>
+                <li>Пошкоджене обладнання компенсується за рахунок мешканця</li>
+                <li>Забороняється свердлити стіни, клеїти шпалери та змінювати інтер'єр</li>
+                <li>При виселенні кімната повертається у початковому стані</li>
+              </ul>
+            </div>
+
+            {/* Check-in/out */}
+            <div className="p-4 bg-gray-900/50 rounded-xl border border-gray-800">
+              <h3 className="font-bold text-gray-200 flex items-center gap-2 mb-2">🔑 Заселення та виселення</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Заселення здійснюється за ордером та актом приймання-передачі</li>
+                <li>Виселення — після підписання обхідного листа</li>
+                <li>При втраті ключів — негайно повідомити адміністрацію</li>
+                <li>Повторне виготовлення ключів — за рахунок мешканця</li>
+                <li>Вихід із гуртожитку після 23:00 — лише з повідомленням вахтеру</li>
+              </ul>
+            </div>
+
+            {/* Community Living */}
+            <div className="p-4 bg-indigo-900/10 rounded-xl border border-indigo-500/20">
+              <h3 className="font-bold text-indigo-300 flex items-center gap-2 mb-2">🤝 Співжиття та взаємоповага</h3>
+              <ul className="text-sm text-gray-400 space-y-1 list-disc list-inside">
+                <li>Поважайте приватний простір та особисті речі сусідів</li>
+                <li>Конфлікти вирішуються через адміністрацію або студентську раду</li>
+                <li>Заборонена будь-яка форма дискримінації та булінгу</li>
+                <li>Дотримуйтеся черги у місцях загального користування</li>
+                <li>Беріть активну участь у житті гуртожитку!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-4 p-4 bg-amber-900/10 border border-amber-500/20 rounded-xl">
+            <p className="text-sm text-amber-300">
+              <span className="font-bold">⚠️ Увага:</span> За систематичне порушення правил проживання адміністрація залишає за собою право ініціювати процедуру виселення із гуртожитку відповідно до чинного законодавства та внутрішніх нормативних документів університету.
+            </p>
+          </div>
+        </div>
+
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ enum Role {
   ADMIN
   ACCOUNTANT
   MASTER
+  WATCHMAN
 }
 
 enum ApplicationStatus {
@@ -143,6 +144,7 @@ model User {
   accounts          Account[]
   sessions          Session[]
   pollVotes         PollVote[]
+  managedDormitories Dormitory[] @relation("StaffDormitories")
 
   @@map("users")
 }
@@ -221,6 +223,7 @@ model Dormitory {
   commonRooms CommonRoom[]
   announcements Announcement[]
   maintenanceRequests MaintenanceRequest[]
+  staff       User[]       @relation("StaffDormitories")
 
   @@map("dormitories")
 }

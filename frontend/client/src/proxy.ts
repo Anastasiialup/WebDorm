@@ -36,6 +36,10 @@ export default auth((req) => {
     if (masterRoutes.some((r) => path.startsWith(r)) && userRole === 'MASTER') {
       return NextResponse.next();
     }
+    // WATCHMAN can access all admin routes except staff management (create/delete handled on backend)
+    if (userRole === 'WATCHMAN') {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL('/403', nextUrl));
   }
 
