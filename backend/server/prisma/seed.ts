@@ -6,35 +6,38 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding database...');
 
-  // ─── Dormitory ─────────────────────────────────────────────
-  const dorm = await prisma.dormitory.upsert({
-    where: { id: 'dorm-main' },
-    update: {},
-    create: {
-      id: 'dorm-main',
-      name: 'Гуртожиток №1 ЖПУ',
-      address: 'вул. Чуднівська, 103, Житомир, 10005',
-      description: 'Головний гуртожиток Житомирського Політехнічного Університету',
-      totalFloors: 5,
-      phone: '+380412123456',
-      email: 'dorm1@ztu.edu.ua',
-    },
-  });
+  // ─── Dormitories ───────────────────────────────────────────
+  const dorms = [
+    { id: 'dorm-1', name: 'Гуртожиток №1', address: 'вул. Чуднівська, 103', floors: 5 },
+    { id: 'dorm-2', name: 'Гуртожиток №2', address: 'вул. Чуднівська, 105', floors: 9 },
+    { id: 'dorm-3', name: 'Гуртожиток №3', address: 'вул. Чуднівська, 107', floors: 4 },
+  ];
 
-  // ─── Floors ────────────────────────────────────────────────
-  const floors = await Promise.all(
-    [1, 2, 3, 4, 5].map((n) =>
-      prisma.floor.upsert({
+  for (const d of dorms) {
+    const dorm = await prisma.dormitory.upsert({
+      where: { id: d.id },
+      update: {},
+      create: {
+        id: d.id,
+        name: d.name,
+        address: d.address,
+        totalFloors: d.floors,
+      },
+    });
+
+    for (let n = 1; n <= d.floors; n++) {
+      await prisma.floor.upsert({
         where: { dormitoryId_number: { dormitoryId: dorm.id, number: n } },
         update: {},
         create: { dormitoryId: dorm.id, number: n },
-      }),
-    ),
-  );
+      });
+    }
+  }
 
-  // ─── Rooms ─────────────────────────────────────────────────
-  for (const floor of floors) {
-    for (let r = 1; r <= 10; r++) {
+  // ─── Rooms (Demo for Dorm #1) ──────────────────────────────
+  const firstDormFloors = await prisma.floor.findMany({ where: { dormitoryId: 'dorm-1' } });
+  for (const floor of firstDormFloors) {
+    for (let r = 1; r <= 5; r++) {
       const roomNumber = `${floor.number}${String(r).padStart(2, '0')}`;
       await prisma.room.upsert({
         where: { floorId_number: { floorId: floor.id, number: roomNumber } },
@@ -42,8 +45,8 @@ async function main() {
         create: {
           floorId: floor.id,
           number: roomNumber,
-          capacity: 2,
-          monthlyRate: 450,
+          capacity: r % 2 === 0 ? 3 : 2,
+          monthlyRate: r % 2 === 0 ? 1500 : 1200,
         },
       });
     }
