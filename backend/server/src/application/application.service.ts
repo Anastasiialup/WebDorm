@@ -1,0 +1,92 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { ApplicationStatus } from '@prisma/client';
+
+@Injectable()
+export class ApplicationService {
+  constructor(private prisma: PrismaService) {}
+
+  async getMyApplication(userId: string) {
+    return this.prisma.application.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
+
+  async submitApplication(userId: string, data: {
+    applicationDocUrl?: string;
+    passportUrl?: string;
+    idCodeUrl?: string;
+    photo3x4Url?: string;
+    medicalCertUrl?: string;
+    benefitCertUrl?: string;
+  }) {
+    // Check if an application already exists
+    const existing = await this.prisma.application.findFirst({
+      where: { userId, status: 'PENDING' },
+    });
+
+    if (existing) {
+      return this.prisma.application.update({
+        where: { id: existing.id },
+        data: {
+          ...data,
+          status: 'PENDING',
+        },
+      });
+    }
+
+    return this.prisma.application.create({
+      data: {
+        userId,
+        ...data,
+        status: 'PENDING',
+      },
+    });
+  }
+
+  async findAll() {
+    return this.prisma.application.findMany({
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { requestedAt: 'desc' },
+    });
+  }
+
+  async updateStatus(id: string, status: ApplicationStatus, adminNote?: string) {
+    const app = await this.prisma.application.findUnique({ where: { id } });
+    if (!app) throw new NotFoundException('Application not found');
+
+    return this.prisma.application.update({
+      where: { id },
+      data: {
+        status,
+        adminNote,
+        reviewedAt: new Date(),
+      },
+    });
+  }
+
+  async delete(id: string) {
+    const app = await this.prisma.application.findUnique({ where: { id } });
+    if (!app) throw new NotFoundException('Application not found');
+
+    return this.prisma.application.delete({ where: { id } });
+  }
+}
