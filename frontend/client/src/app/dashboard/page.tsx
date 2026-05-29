@@ -1,7 +1,7 @@
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
-import { PieChart, BarChart, AreaChart } from '@/components/Charts';
+import CollapsibleAnalytics from '@/components/CollapsibleAnalytics';
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
         <div className="card p-10 max-w-4xl w-full text-center">
           <div className="flex justify-center mb-6">
             <a href="/" title="Перейти на головну сторінку">
-              <img src="/Logo.png" alt="WebDorm Logo" className="h-16 w-auto hover:scale-105 transition-all cursor-pointer drop-shadow-lg" />
+              <img src="/logo.png" alt="WebDorm Logo" className="h-16 w-auto hover:scale-105 transition-all cursor-pointer drop-shadow-lg" />
             </a>
           </div>
           <h1 className="text-2xl font-bold gradient-text mb-2">
@@ -223,62 +223,15 @@ export default async function DashboardPage() {
 
           {/* ─── ANALYTICS / CHARTS SECTION ─── */}
           {stats && (
-            <div className="mt-12 text-left border-t border-gray-800 pt-8 animate-fade-in">
-              <h2 className="text-xl font-bold text-gray-100 mb-6 flex items-center gap-2">
-                📊 Аналітика та статистика
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {(user.role === 'ADMIN' || user.role === 'WATCHMAN') && (
-                  <>
-                    <PieChart
-                      title="Завантаженість кімнат (ліжко-місця)"
-                      data={roomChartData}
-                    />
-                    <BarChart
-                      title="Заявки на ремонт за категоріями"
-                      data={maintenanceCatData}
-                      color="#3b82f6"
-                    />
-                  </>
-                )}
-
-                {user.role === 'ACCOUNTANT' && (
-                  <>
-                    <BarChart
-                      title="Кількість платежів за статусами"
-                      data={paymentStatusData}
-                      color="#a855f7"
-                    />
-                    <AreaChart
-                      title="Динаміка збору платежів (грн за останні 6 місяців)"
-                      data={paymentTrendData}
-                      color="#10b981"
-                    />
-                  </>
-                )}
-
-                {user.role === 'MASTER' && (
-                  <>
-                    <BarChart
-                      title="Статуси моїх призначених ремонтів"
-                      data={masterStatusData}
-                      color="#f43f5e"
-                    />
-                    <PieChart
-                      title="Категорії призначених ремонтів"
-                      data={[
-                        { label: 'Електрика', value: stats.categoryCounts?.ELECTRICAL || 0, color: '#f59e0b' },
-                        { label: 'Сантехніка', value: stats.categoryCounts?.PLUMBING || 0, color: '#06b6d4' },
-                        { label: 'Меблі', value: stats.categoryCounts?.FURNITURE || 0, color: '#8b5cf6' },
-                        { label: 'Опалення', value: stats.categoryCounts?.HEATING || 0, color: '#ef4444' },
-                        { label: 'Інше', value: stats.categoryCounts?.OTHER || 0, color: '#6b7280' },
-                      ]}
-                    />
-                  </>
-                )}
-              </div>
-            </div>
+            <CollapsibleAnalytics
+              userRole={user.role}
+              roomChartData={roomChartData}
+              maintenanceCatData={maintenanceCatData}
+              paymentStatusData={paymentStatusData}
+              paymentTrendData={paymentTrendData}
+              masterStatusData={masterStatusData}
+              categoryCounts={stats.categoryCounts || stats.maintenance?.categoryCounts}
+            />
           )}
         </div>
       </div>
