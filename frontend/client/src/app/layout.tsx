@@ -25,7 +25,7 @@ export default async function RootLayout({
   const session = await auth();
 
   return (
-    <html lang="uk" className={inter.variable} suppressHydrationWarning>
+    <html lang="uk" className={inter.variable} suppressHydrationWarning data-scroll-behavior="smooth">
       <body className="min-h-screen bg-gray-950 text-gray-100 antialiased" suppressHydrationWarning>
         <SessionProvider session={session}>
           <Toaster position="bottom-right" toastOptions={{
