@@ -137,11 +137,11 @@
   }
 
   .webdorm-table th {
-    @apply bg-gray-900/90 text-xs font-bold text-gray-300 tracking-wider py-4 px-6 uppercase border-b border-r last:border-r-0 border-gray-800;
+    @apply bg-gray-900/90 text-xs font-bold text-gray-300 tracking-wider py-4 px-3 uppercase border-b border-r last:border-r-0 border-gray-800;
   }
 
   .webdorm-table td {
-    @apply py-4 px-6 border-b last:border-b-0 border-r last:border-r-0 border-gray-800/40 text-sm align-middle;
+    @apply py-4 px-3 border-b last:border-b-0 border-r last:border-r-0 border-gray-800/40 text-sm align-middle;
   }
 
   .webdorm-table tbody tr {

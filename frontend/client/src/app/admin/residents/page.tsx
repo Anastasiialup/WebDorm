@@ -34,6 +34,13 @@ const payStatusLabels: Record<string, string> = {
   'NO_DATA': 'НЕМАЄ ДАНИХ'
 };
 
+function formatRoom(roomStr: string) {
+  if (!roomStr) return '—';
+  return roomStr
+    .replace('Гуртожиток ', 'Г')
+    .replace(' ЖПУ', '');
+}
+
 export default function AdminResidentsPage() {
   const [residents, setResidents] = useState<ResidentData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -219,7 +226,7 @@ export default function AdminResidentsPage() {
                              </div>
                            )}
                         </td>
-                        <td><span className="badge badge-gray">{r.roomNumber}</span></td>
+                        <td><span className="badge badge-gray">{formatRoom(r.roomNumber)}</span></td>
                         <td>
                            {r.checkInDate ? (
                              <span className="text-xs text-gray-300">{new Date(r.checkInDate).toLocaleDateString('uk-UA')}</span>
