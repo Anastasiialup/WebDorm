@@ -2,77 +2,79 @@ import NextAuth, { NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import Credentials from 'next-auth/providers/credentials';
 
-const API = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_ENDPOINT || 'http://localhost:3000/';
+const API = (
+  process.env.BACKEND_URL ||
+  process.env.NEXT_PUBLIC_API_ENDPOINT ||
+  'http://localhost:3000/'
+).replace(/\/?$/, '/');
+
+function apiUrl(path: string) {
+  return `${API}${path.replace(/^\//, '')}`;
+}
 
 export const authConfig: NextAuthConfig = {
   providers: [
-    // ─────────────────────────────────────────
-    // Google OAuth
-    // ─────────────────────────────────────────
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
     }),
 
-    // ─────────────────────────────────────────
-    // Email / Password (Credentials)
-    // ─────────────────────────────────────────
     Credentials({
       name: 'credentials',
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
+        recaptchaToken: { label: 'reCAPTCHA', type: 'text' },
+        accessToken: { label: 'Access Token', type: 'text' },
+        refreshToken: { label: 'Refresh Token', type: 'text' },
+        userId: { label: 'User ID', type: 'text' },
+        role: { label: 'Role', type: 'text' },
+        name: { label: 'Name', type: 'text' },
+        image: { label: 'Image', type: 'text' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
+        // Session bootstrap after client already called POST /api/auth/login (reCAPTCHA used once)
+        if (credentials?.accessToken && credentials?.userId) {
+          try {
+            const res = await fetch(apiUrl('api/auth/me'), {
+              headers: {
+                Authorization: `Bearer ${credentials.accessToken}`,
+              },
+            });
+            if (!res.ok) return null;
 
-        try {
-          const res = await fetch(`${API}api/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: credentials.email,
-              password: credentials.password,
-            }),
-          });
-
-          if (!res.ok) return null;
-
-          const data = await res.json();
-
-          return {
-            id: data.user.id,
-            email: data.user.email,
-            name: `${data.user.firstName ?? ''} ${data.user.lastName ?? ''}`.trim(),
-            image: data.user.avatarUrl,
-            role: data.user.role,
-            accessToken: data.accessToken,
-            refreshToken: data.refreshToken,
-          };
-        } catch {
-          return null;
+            const profile = await res.json();
+            return {
+              id: String(credentials.userId),
+              email: (credentials.email as string) || profile.email,
+              name: (credentials.name as string) || profile.name || profile.email,
+              image: (credentials.image as string) || profile.avatarUrl,
+              role: (credentials.role as string) || profile.role,
+              accessToken: credentials.accessToken as string,
+              refreshToken: credentials.refreshToken as string,
+            };
+          } catch {
+            return null;
+          }
         }
+
+        return null;
       },
     }),
   ],
 
   callbacks: {
-    // ─────────────────────────────────────────
-    // Called whenever a JWT is created/updated
-    // ─────────────────────────────────────────
     async jwt({ token, user, account }) {
-      // Initial sign-in
       if (user) {
         token.id = user.id;
-        token.role = (user as any).role;
-        token.accessToken = (user as any).accessToken;
-        token.refreshToken = (user as any).refreshToken;
+        token.role = (user as { role?: string }).role;
+        token.accessToken = (user as { accessToken?: string }).accessToken;
+        token.refreshToken = (user as { refreshToken?: string }).refreshToken;
       }
 
-      // Google sign-in — exchange Google token for our backend JWT
       if (account?.provider === 'google' && account.id_token) {
         try {
-          const res = await fetch(`${API}api/auth/google/token`, {
+          const res = await fetch(apiUrl('api/auth/google/token'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken: account.id_token }),
@@ -85,16 +87,13 @@ export const authConfig: NextAuthConfig = {
             token.refreshToken = data.refreshToken;
           }
         } catch {
-          // silently fall through; token remains minimal
+          /* ignore */
         }
       }
 
       return token;
     },
 
-    // ─────────────────────────────────────────
-    // Exposes token data to the session object
-    // ─────────────────────────────────────────
     async session({ session, token }) {
       if (token) {
         session.user.id = token.id as string;

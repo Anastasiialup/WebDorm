@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
@@ -36,9 +37,12 @@ export class AuthController {
   // ─────────────────────────────────────────
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Login with email and password' })
-  async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Req() req: { ip?: string; headers?: Record<string, string> }) {
+    const remoteIp =
+      req.headers?.['x-forwarded-for']?.split(',')[0]?.trim() || req.ip;
+    return this.authService.login(dto, remoteIp);
   }
 
   // ─────────────────────────────────────────

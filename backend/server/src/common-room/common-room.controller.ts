@@ -12,28 +12,38 @@ export class CommonRoomController {
   constructor(private readonly commonRoomService: CommonRoomService) {}
 
   @Get()
-  findAll(@CurrentUser() user: any) {
+  findAll(@CurrentUser() user: { id: string; role: Role }) {
     return this.commonRoomService.findAll(user);
   }
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  create(@Body() data: any) {
-    return this.commonRoomService.create(data);
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  create(
+    @Body() data: any,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.commonRoomService.create(data, user);
   }
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  update(@Param('id') id: string, @Body() data: any) {
-    return this.commonRoomService.update(id, data);
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  update(
+    @Param('id') id: string,
+    @Body() data: any,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.commonRoomService.update(id, data, user);
   }
 
   @Delete(':id')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  delete(@Param('id') id: string) {
-    return this.commonRoomService.delete(id);
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  delete(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.commonRoomService.delete(id, user);
   }
 }

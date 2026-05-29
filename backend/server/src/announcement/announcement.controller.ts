@@ -33,26 +33,36 @@ export class AnnouncementController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.MASTER)
+  @Roles(Role.ADMIN, Role.MASTER, Role.WATCHMAN)
   @ApiBearerAuth()
-  async create(@CurrentUser('id') userId: string, @Body() data: any) {
-    return this.announcementService.create(userId, data);
+  async create(
+    @CurrentUser() user: { id: string; role: Role },
+    @Body() data: any,
+  ) {
+    return this.announcementService.create(user.id, data, user.role);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.MASTER)
+  @Roles(Role.ADMIN, Role.MASTER, Role.WATCHMAN)
   @ApiBearerAuth()
-  async update(@Param('id') id: string, @Body() data: any) {
-    return this.announcementService.update(id, data);
+  async update(
+    @Param('id') id: string,
+    @Body() data: any,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.announcementService.update(id, data, user);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.MASTER)
+  @Roles(Role.ADMIN, Role.MASTER, Role.WATCHMAN)
   @ApiBearerAuth()
-  async delete(@Param('id') id: string) {
-    return this.announcementService.delete(id);
+  async delete(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.announcementService.delete(id, user);
   }
 
   @Post(':id/vote')

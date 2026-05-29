@@ -1,4 +1,4 @@
-﻿// Finance management and invoicing service
+// Finance management and invoicing service
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TelegramService } from '../notification/telegram.service';
@@ -113,9 +113,20 @@ export class FinanceService {
   }
 
   async getStudentPayments(userId: string) {
-    // 1. Get the resident profile
+    // 1. Get the resident profile (with room and dormitory details)
     const resident = await this.prisma.resident.findUnique({
       where: { userId },
+      include: {
+        room: {
+          include: {
+            floor: {
+              include: {
+                dormitory: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!resident) {
@@ -141,7 +152,28 @@ export class FinanceService {
         hasTuitionDebt: true,
         tuitionDebtMessage: true,
       },
-    });
+    }) as any;
+
+    if (user) {
+      let iban = 'UA883220010000026205327496421'; // default
+      let recipientName = 'Іван (Рахунок гуртожитку)'; // default
+
+      const dorm = resident?.room?.floor?.dormitory;
+      if (dorm) {
+        if (dorm.id === 'dorm-1' || dorm.name.includes('№1')) {
+          iban = 'UA113220010000026205327496101';
+          recipientName = 'Гуртожиток №1 ЖПУ (Оплата проживання)';
+        } else if (dorm.id === 'dorm-2' || dorm.name.includes('№2')) {
+          iban = 'UA223220010000026205327496202';
+          recipientName = 'Гуртожиток №2 ЖПУ (Оплата проживання)';
+        } else if (dorm.id === 'dorm-3' || dorm.name.includes('№3')) {
+          iban = 'UA333220010000026205327496303';
+          recipientName = 'Гуртожиток №3 ЖПУ (Оплата проживання)';
+        }
+      }
+      user.iban = iban;
+      user.recipientName = recipientName;
+    }
 
     return { charges, user };
   }
@@ -324,7 +356,7 @@ export class FinanceService {
         where: { id: user.id },
         data: {
           hasTuitionDebt: true,
-          tuitionDebtMessage: 'Р—Р°Р±РѕСЂРіРѕРІР°РЅС–СЃС‚СЊ Р·Р° РѕРїР»Р°С‚Сѓ РЅР°РІС‡Р°РЅРЅСЏ РІ СѓРЅС–РІРµСЂСЃРёС‚РµС‚С–. РўРµСЂРјС–РЅРѕРІРѕ РїРѕРіР°СЃС–С‚СЊ Р±РѕСЂРі, С–РЅР°РєС€Рµ РІРё Р±СѓРґРµС‚Рµ РІРёСЃРµР»РµРЅС– Р· РіСѓСЂС‚РѕР¶РёС‚РєСѓ!',
+          tuitionDebtMessage: 'Заборгованість за оплату навчання в університеті. Терміново погасіть борг, інакше ви будете виселені з гуртожитку!',
         },
       });
 
@@ -332,33 +364,33 @@ export class FinanceService {
 
       // Trigger Telegram alert if enabled
       if (user.notifyViaTelegram && user.telegramChatId) {
-        const tgMsg = `вљ пёЏ <b>РџРћРџР•Р Р•Р”Р–Р•РќРќРЇ РџР Рћ Р’РРЎР•Р›Р•РќРќРЇ!</b> вљ пёЏ\n\nРџСЂРёРІС–С‚, ${user.firstName || 'СЃС‚СѓРґРµРЅС‚'}!\n\nРЈРЅС–РІРµСЂСЃРёС‚РµС‚ РЅР°РґС–СЃР»Р°РІ РѕС„С–С†С–Р№РЅРµ РїРѕРІС–РґРѕРјР»РµРЅРЅСЏ РїСЂРѕ РЅР°СЏРІРЅС–СЃС‚СЊ Сѓ РІР°СЃ <b>Р·Р°Р±РѕСЂРіРѕРІР°РЅРѕСЃС‚С– Р· РѕРїР»Р°С‚Рё Р·Р° РЅР°РІС‡Р°РЅРЅСЏ</b>.\n\nР—РіС–РґРЅРѕ Р· СЂРµРіР»Р°РјРµРЅС‚РѕРј РїСЂРѕР¶РёРІР°РЅРЅСЏ, РЅРµРІРёРїР»Р°С‚Р° Р±РѕСЂРіСѓ С” РїС–РґСЃС‚Р°РІРѕСЋ РґР»СЏ <b>РќР•Р“РђР™РќРћР“Рћ Р’РРЎР•Р›Р•РќРќРЇ</b> Р· РіСѓСЂС‚РѕР¶РёС‚РєСѓ.\n\nР‘СѓРґСЊ Р»Р°СЃРєР°, РЅРµРіР°Р№РЅРѕ Р·РІРµСЂРЅС–С‚СЊСЃСЏ РґРѕ Р±СѓС…РіР°Р»С‚РµСЂС–С— СѓРЅС–РІРµСЂСЃРёС‚РµС‚Сѓ Р°Р±Рѕ Р°РґРјС–РЅС–СЃС‚СЂР°С†С–С— РіСѓСЂС‚РѕР¶РёС‚РєСѓ!`;
+        const tgMsg = `⚠️ <b>ПОПЕРЕДЖЕННЯ ПРО ВИСЕЛЕННЯ!</b> ⚠️\n\nПривіт, ${user.firstName || 'студент'}!\n\nУніверситет надіслав офіційне повідомлення про наявність у вас <b>заборгованості з оплати за навчання</b>.\n\nЗгідно з регламентом проживання, невиплата боргу є підставою для <b>НЕГАЙНОГО ВИСЕЛЕННЯ</b> з гуртожитку.\n\nБудь ласка, негайно зверніться до бухгалтерії університету або адміністрації гуртожитку!`;
         await this.telegramService.sendDirectMessage(user.telegramChatId, tgMsg);
       }
 
       // Trigger Email alert if enabled
       if (user.notifyViaEmail) {
-        const emailSubject = `вљ пёЏ РџРћРџР•Р Р•Р”Р–Р•РќРќРЇ РџР Рћ Р’РРЎР•Р›Р•РќРќРЇ - WebDorm`;
+        const emailSubject = `⚠️ ПОПЕРЕДЖЕННЯ ПРО ВИСЕЛЕННЯ - WebDorm`;
         const emailHtml = `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 2px solid #EF4444; border-radius: 10px;">
-            <h2 style="color: #DC2626; text-align: center;">вљ пёЏ РџРћРџР•Р Р•Р”Р–Р•РќРќРЇ РџР Рћ Р’РРЎР•Р›Р•РќРќРЇ вљ пёЏ</h2>
+            <h2 style="color: #DC2626; text-align: center;">⚠️ ПОПЕРЕДЖЕННЯ ПРО ВИСЕЛЕННЯ ⚠️</h2>
             <p style="font-size: 16px; color: #333; line-height: 1.6;">
-              РЁР°РЅРѕРІРЅРёР№(Р°) <b>${user.firstName || ''} ${user.lastName || ''}</b>,
+              Шановний(а) <b>${user.firstName || ''} ${user.lastName || ''}</b>,
             </p>
             <p style="font-size: 15px; color: #444; line-height: 1.6;">
-              Р’С–Рґ Р°РґРјС–РЅС–СЃС‚СЂР°С†С–С— СѓРЅС–РІРµСЂСЃРёС‚РµС‚Сѓ РЅР°РґС–Р№С€РѕРІ РѕС„С–С†С–Р№РЅРёР№ СЂРµС”СЃС‚СЂ СЃС‚СѓРґРµРЅС‚С–РІ, СЏРєС– РјР°СЋС‚СЊ <b>Р·Р°Р±РѕСЂРіРѕРІР°РЅС–СЃС‚СЊ Р· РѕРїР»Р°С‚Рё РЅР°РІС‡Р°РЅРЅСЏ</b>. Р’Р°С€Рµ С–Рј'СЏ РїСЂРёСЃСѓС‚РЅС” РІ С†СЊРѕРјСѓ СЃРїРёСЃРєСѓ.
+              Від адміністрації університету надійшов офіційний реєстр студентів, які мають <b>заборгованість з оплати навчання</b>. Ваше ім'я присутнє в цьому списку.
             </p>
             <div style="background-color: #FEF2F2; border-left: 4px solid #EF4444; padding: 15px; margin: 20px 0; border-radius: 4px;">
               <p style="margin: 0; color: #991B1B; font-weight: bold; font-size: 15px;">
-                РЈРІР°РіР°! Р’С–РґРїРѕРІС–РґРЅРѕ РґРѕ РїСЂР°РІРёР» РІРЅСѓС‚СЂС–С€РЅСЊРѕРіРѕ СЂРѕР·РїРѕСЂСЏРґРєСѓ, Р·Р°Р±РѕСЂРіРѕРІР°РЅС–СЃС‚СЊ РїРµСЂРµРґ СѓРЅС–РІРµСЂСЃРёС‚РµС‚РѕРј С‚СЏРіРЅРµ Р·Р° СЃРѕР±РѕСЋ РќР•Р“РђР™РќР• РїРѕР·Р±Р°РІР»РµРЅРЅСЏ РїСЂР°РІР° РїСЂРѕР¶РёРІР°РЅРЅСЏ РІ РіСѓСЂС‚РѕР¶РёС‚РєСѓ.
+                Увага! Відповідно до правил внутрішнього розпорядку, заборгованість перед університетом тягне за собою НЕГАЙНЕ позбавлення права проживання в гуртожитку.
               </p>
             </div>
             <p style="font-size: 15px; color: #444; line-height: 1.6;">
-              Р‘СѓРґСЊ Р»Р°СЃРєР°, С‚РµСЂРјС–РЅРѕРІРѕ Р·РґС–Р№СЃРЅС–С‚СЊ РѕРїР»Р°С‚Сѓ РЅР°РІС‡Р°РЅРЅСЏ С‚Р° РЅР°РґР°Р№С‚Рµ РєРІРёС‚Р°РЅС†С–СЋ РІ Р±СѓС…РіР°Р»С‚РµСЂС–СЋ РїСЂРѕС‚СЏРіРѕРј РЅР°Р№Р±Р»РёР¶С‡РёС… РґРЅС–РІ РґР»СЏ Р·Р°РїРѕР±С–РіР°РЅРЅСЏ РїРѕС‡Р°С‚РєСѓ РїСЂРѕС†РµРґСѓСЂРё РІРёСЃРµР»РµРЅРЅСЏ.
+              Будь ласка, терміново здійсніть оплату навчання та надайте квитанцію в бухгалтерію протягом найближчих днів для запобігання початку процедури виселення.
             </p>
             <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
             <p style="font-size: 12px; color: #777; text-align: center;">
-              РЎРёСЃС‚РµРјР° СѓРїСЂР°РІР»С–РЅРЅСЏ РіСѓСЂС‚РѕР¶РёС‚РєРѕРј WebDorm В· Р–РёС‚РѕРјРёСЂСЃСЊРєРёР№ РџРѕР»С–С‚РµС…РЅС–С‡РЅРёР№ РЈРЅС–РІРµСЂСЃРёС‚РµС‚
+              Система управління гуртожитком WebDorm · Житомирський Політехнічний Університет
             </p>
           </div>
         `;
@@ -556,7 +588,10 @@ export class FinanceService {
     const month = now.getMonth() + 1; // 1-12
     const year = now.getFullYear();
     const period = `${month.toString().padStart(2, '0')}.${year}`;
-    const monthNames = ['СЃС–С‡РµРЅСЊ', 'Р»СЋС‚РёР№', 'Р±РµСЂРµР·РµРЅСЊ', 'РєРІС–С‚РµРЅСЊ', 'С‚СЂР°РІРµРЅСЊ', 'С‡РµСЂРІРµРЅСЊ', 'Р»РёРїРµРЅСЊ', 'СЃРµСЂРїРµРЅСЊ', 'РІРµСЂРµСЃРµРЅСЊ', 'Р¶РѕРІС‚РµРЅСЊ', 'Р»РёСЃС‚РѕРїР°Рґ', 'РіСЂСѓРґРµРЅСЊ'];
+    const monthNames = [
+      'січень', 'лютий', 'березень', 'квітень', 'травень', 'червень',
+      'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень',
+    ];
     
     // Find all active residents with rooms
     const residents = await this.prisma.resident.findMany({
@@ -565,7 +600,15 @@ export class FinanceService {
         roomId: { not: null },
       },
       include: {
-        room: true,
+        room: {
+          include: {
+            floor: {
+              include: {
+                dormitory: true,
+              },
+            },
+          },
+        },
         user: true,
         charges: {
           where: {
@@ -582,6 +625,26 @@ export class FinanceService {
       // 1. Skip if already billed for this month
       if (res.charges.length > 0) continue;
 
+      // 1.5. Skip if the billing month is before checkInDate's month and year
+      if (res.checkInDate) {
+        const checkIn = new Date(res.checkInDate);
+        const checkInYear = checkIn.getFullYear();
+        const checkInMonth = checkIn.getMonth() + 1;
+        if (year < checkInYear || (year === checkInYear && month < checkInMonth)) {
+          continue;
+        }
+      }
+
+      // 1.6. Skip if the billing month is after checkOutDate's month and year
+      if (res.checkOutDate) {
+        const checkOut = new Date(res.checkOutDate);
+        const checkOutYear = checkOut.getFullYear();
+        const checkOutMonth = checkOut.getMonth() + 1;
+        if (year > checkOutYear || (year === checkOutYear && month > checkOutMonth)) {
+          continue;
+        }
+      }
+
       // 2. Skip if paid in advance (paidUntil >= start of this month)
       const startOfCurrentMonth = new Date(year, month - 1, 1);
       if (res.paidUntil && new Date(res.paidUntil) >= startOfCurrentMonth) {
@@ -589,9 +652,16 @@ export class FinanceService {
       }
 
       // 3. Calculate amount
-      const baseRate = res.room?.monthlyRate || 800;
+      const isSummer = [6, 7, 8].includes(month);
+      const summerIncrease = (isSummer && res.room?.floor?.dormitory?.summerPriceIncrease) || 0;
+      const baseRate = (res.room?.monthlyRate || 800) + summerIncrease;
       const discount = res.hasBenefits ? 0.5 : 1.0;
       const amount = Math.round(baseRate * discount);
+
+      // Calculate dueDate: +1 month from now
+      const dueDate = new Date();
+      dueDate.setMonth(dueDate.getMonth() + 1);
+      const formattedDueDate = `${dueDate.getDate().toString().padStart(2, '0')}.${(dueDate.getMonth() + 1).toString().padStart(2, '0')}.${dueDate.getFullYear()}`;
 
       // 4. Create charge
       await this.prisma.charge.create({
@@ -599,17 +669,220 @@ export class FinanceService {
           residentId: res.id,
           type: 'RENT',
           amount,
-          description: `РћРїР»Р°С‚Р° Р·Р° РїСЂРѕР¶РёРІР°РЅРЅСЏ (${monthNames[now.getMonth()]} ${year})`,
-          dueDate: new Date(year, month, 10), // Due 10th of next month
+          description: `Оплата за проживання (${monthNames[now.getMonth()]} ${year})${summerIncrease > 0 ? ' (літній тариф)' : ''}`,
+          dueDate,
           period,
           isPaid: false,
         }
       });
 
+      // 5. Send Telegram Notification
+      if (res.user?.notifyViaTelegram && res.user.telegramChatId) {
+        const tgMsg = `💳 <b>НОВИЙ РАХУНОК ЗА ПРОЖИВАННЯ</b>\n\nПривіт, ${res.user.firstName || 'студент'}!\n\nВиписано новий рахунок за проживання у гуртожитку за <b>${monthNames[now.getMonth()]} ${year}</b>.\n\nСума: <b>${amount} ₴</b>\nТермін оплати: до <b>${formattedDueDate}</b>.\n\nБудь ласка, здійсніть оплату в особистому кабінеті.`;
+        await this.telegramService.sendDirectMessage(res.user.telegramChatId, tgMsg);
+      }
+
+      // 6. Send Email Notification
+      if (res.user?.notifyViaEmail && res.user.email) {
+        const emailSubject = `💳 Новий рахунок за проживання за ${monthNames[now.getMonth()]} - WebDorm`;
+        const emailHtml = `
+          <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
+            <h2 style="color: #4F46E5; text-align: center;">💳 Новий рахунок від WebDorm</h2>
+            <p style="font-size: 15px; color: #333;">
+              Вітаємо, <b>${res.user.firstName || ''}</b>!
+            </p>
+            <p style="font-size: 14px; color: #555; line-height: 1.6;">
+              Для вас сформовано рахунок за проживання за <b>${monthNames[now.getMonth()]} ${year}</b>.
+            </p>
+            <div style="background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Призначення:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #333;">Оплата за проживання (${monthNames[now.getMonth()]} ${year})${summerIncrease > 0 ? ' (літній тариф)' : ''}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Сума до сплати:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #4F46E5; font-size: 18px;">${amount} ₴</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Сплатити до:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #E11D48;">${formattedDueDate}</td>
+                </tr>
+              </table>
+            </div>
+            <p style="font-size: 14px; color: #555;">
+              Сплатити рахунок можна онлайн в особистому кабінеті або через банківські реквізити.
+            </p>
+            <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
+            <p style="font-size: 11px; color: #999; text-align: center;">
+              Система управління гуртожитком WebDorm
+            </p>
+          </div>
+        `;
+        await this.emailService.sendDirectEmail(res.user.email, emailSubject, emailHtml);
+      }
+
       generatedCount++;
     }
 
     return { success: true, generatedCount };
+  }
+
+  async processDebtorsAndEvictions() {
+    const now = new Date();
+    this.logger.log('Scanning for debtors and overdue evictions...');
+
+    // Find all active residents
+    const residents = await this.prisma.resident.findMany({
+      where: {
+        isActive: true,
+        roomId: { not: null },
+      },
+      include: {
+        user: true,
+        charges: {
+          where: {
+            isPaid: false,
+            dueDate: { lt: now },
+          },
+          orderBy: { dueDate: 'asc' }, // oldest first
+        },
+      },
+    });
+
+    let debtorsCount = 0;
+    let evictionsCount = 0;
+
+    for (const res of residents) {
+      const overdueCount = res.charges.length;
+
+      if (overdueCount >= 2) {
+        // Oldest unpaid charge
+        const oldestCharge = res.charges[0];
+        const timeDiff = now.getTime() - oldestCharge.dueDate.getTime();
+        const daysDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+
+        // If the oldest bill is overdue by 90 days or more, trigger eviction
+        if (daysDiff >= 90) {
+          evictionsCount++;
+          this.logger.log(`Evicting resident ${res.id} due to ${overdueCount} overdue payments. Oldest overdue by ${daysDiff} days.`);
+
+          // 1. Evict resident
+          await this.prisma.resident.update({
+            where: { id: res.id },
+            data: {
+              roomId: null,
+              isActive: false,
+              checkOutDate: now,
+              notes: `Виселено автоматично за заборгованість (${overdueCount} неоплачених рахунків).`,
+            },
+          });
+
+          // 2. Clear debtor status
+          await this.prisma.user.update({
+            where: { id: res.userId },
+            data: {
+              hasTuitionDebt: false,
+              tuitionDebtMessage: null,
+            },
+          });
+
+          // 3. Telegram notification
+          if (res.user.notifyViaTelegram && res.user.telegramChatId) {
+            const tgMsg = `🔴 <b>ПОВІДОМЛЕННЯ ПРО ВИСЕЛЕННЯ</b> 🔴\n\nПривіт, ${res.user.firstName || 'студент'}!\n\nВас офіційно <b>ВИСЕЛЕНО</b> з гуртожитку через заборгованість за проживання понад 3 місяці (${overdueCount} неоплачених рахунків).\n\nЗвільніть кімнату та зверніться до адміністратора для здачі ключів.`;
+            await this.telegramService.sendDirectMessage(res.user.telegramChatId, tgMsg);
+          }
+
+          // 4. Email notification
+          if (res.user.notifyViaEmail) {
+            const emailSubject = `🔴 ПОВІДОМЛЕННЯ ПРО ВИСЕЛЕННЯ - WebDorm`;
+            const emailHtml = `
+              <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 3px solid #EF4444; border-radius: 10px;">
+                <h2 style="color: #DC2626; text-align: center;">🔴 ПОВІДОМЛЕННЯ ПРО ВИСЕЛЕННЯ 🔴</h2>
+                <p style="font-size: 15px; color: #333; line-height: 1.6;">
+                  Шановний(а) <b>${res.user.firstName || ''} ${res.user.lastName || ''}</b>,
+                </p>
+                <p style="font-size: 14px; color: #444; line-height: 1.6;">
+                  Повідомляємо, що вас офіційно <b>ВИСЕЛЕНО</b> з гуртожитку у зв'язку з несплатою заборгованості за проживання (${overdueCount} неоплачених рахунків).
+                </p>
+                <div style="background-color: #FEF2F2; border-left: 4px solid #EF4444; padding: 15px; margin: 20px 0; border-radius: 4px;">
+                  <p style="margin: 0; color: #991B1B; font-weight: bold; font-size: 14px;">
+                    Будь ласка, терміново здайте кімнату та поверніть ключі вахтеру або коменданту гуртожитку.
+                  </p>
+                </div>
+                <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
+                <p style="font-size: 11px; color: #777; text-align: center;">
+                  Система управління гуртожитком WebDorm
+                </p>
+              </div>
+            `;
+            await this.emailService.sendDirectEmail(res.user.email, emailSubject, emailHtml);
+          }
+        } else {
+          // Mark as debtor
+          debtorsCount++;
+          if (!res.user.hasTuitionDebt || !res.user.tuitionDebtMessage?.includes('За проживання')) {
+            await this.prisma.user.update({
+              where: { id: res.userId },
+              data: {
+                hasTuitionDebt: true,
+                tuitionDebtMessage: `Заборгованість за проживання у гуртожитку понад 2 місяці (${overdueCount} неоплачених рахунків). Терміново сплатіть борг, інакше вас буде виселено!`,
+              },
+            });
+
+            // Telegram alert
+            if (res.user.notifyViaTelegram && res.user.telegramChatId) {
+              const tgMsg = `⚠️ <b>ПОПЕРЕДЖЕННЯ ПРО БОРГ</b> ⚠️\n\nПривіт, ${res.user.firstName || 'студент'}!\n\nУ вас виявлено <b>заборгованість за проживання</b> понад 2 місяці (${overdueCount} neoплачених рахунків).\n\nТерміново здійсніть оплату протягом місяця, інакше вас буде автоматично виселено!`;
+              await this.telegramService.sendDirectMessage(res.user.telegramChatId, tgMsg);
+            }
+
+            // Email alert
+            if (res.user.notifyViaEmail) {
+              const emailSubject = `⚠️ ПОПЕРЕДЖЕННЯ ПРО ЗАБОРГОВАНІСТЬ - WebDorm`;
+              const emailHtml = `
+                <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 2px solid #F59E0B; border-radius: 10px;">
+                  <h2 style="color: #D97706; text-align: center;">⚠️ ПОПЕРЕДЖЕННЯ ПРО ЗАБОРГОВАНІСТЬ ⚠️</h2>
+                  <p style="font-size: 15px; color: #333; line-height: 1.6;">
+                    Шановний(а) <b>${res.user.firstName || ''} </b>,
+                  </p>
+                  <p style="font-size: 14px; color: #444; line-height: 1.6;">
+                    Повідомляємо, що у вашому профілі знайдено <b>неоплачену заборгованість за проживання понад 2 місяці</b> (${overdueCount} рахунків).
+                  </p>
+                  <div style="background-color: #FFFBEB; border-left: 4px solid #F59E0B; padding: 15px; margin: 20px 0; border-radius: 4px;">
+                    <p style="margin: 0; color: #92400E; font-weight: bold; font-size: 14px;">
+                      Згідно з правилами проживання, у разі несплати заборгованості протягом 30 днів вас буде автоматично виселено з гуртожитку.
+                    </p>
+                  </div>
+                  <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
+                  <p style="font-size: 11px; color: #777; text-align: center;">
+                    Система управління гуртожитком WebDorm
+                  </p>
+                </div>
+              `;
+              await this.emailService.sendDirectEmail(res.user.email, emailSubject, emailHtml);
+            }
+          }
+        }
+      } else {
+        // Clear debtor status if paid off
+        if (res.user.hasTuitionDebt && res.user.tuitionDebtMessage?.includes('За проживання')) {
+          await this.prisma.user.update({
+            where: { id: res.userId },
+            data: {
+              hasTuitionDebt: false,
+              tuitionDebtMessage: null,
+            },
+          });
+
+          if (res.user.notifyViaTelegram && res.user.telegramChatId) {
+            const tgMsg = `✅ <b>ЗАБОРГОВАНІСТЬ ПОГАШЕНО!</b>\n\nДякуємо! Ваш борг за проживання успішно погашено, статус боржника знято.`;
+            await this.telegramService.sendDirectMessage(res.user.telegramChatId, tgMsg);
+          }
+        }
+      }
+    }
+
+    return { success: true, debtorsCount, evictionsCount };
   }
 }
 

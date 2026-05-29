@@ -20,6 +20,8 @@ interface UserPrefs {
   notifyViaEmail: boolean;
   hasTuitionDebt: boolean;
   tuitionDebtMessage: string | null;
+  iban?: string;
+  recipientName?: string;
 }
 
 const typeLabels: Record<string, string> = {
@@ -128,7 +130,7 @@ export default function StudentPaymentsPage() {
   }
 
   function handleCopyIban() {
-    navigator.clipboard.writeText('UA883220010000026205327496421');
+    navigator.clipboard.writeText(user?.iban || 'UA883220010000026205327496421');
     toast.success('IBAN успішно скопійовано!');
   }
 
@@ -341,7 +343,7 @@ export default function StudentPaymentsPage() {
               <div>
                 <div className="text-xs text-gray-400 mb-1 font-semibold">Одержувач:</div>
                 <div className="text-sm text-white font-bold bg-gray-900 px-3 py-2 rounded-lg border border-gray-800">
-                  Іван (Рахунок гуртожитку)
+                  {user?.recipientName || 'Іван (Рахунок гуртожитку)'}
                 </div>
               </div>
               
@@ -349,7 +351,7 @@ export default function StudentPaymentsPage() {
                 <div className="text-xs text-gray-400 mb-1 font-semibold">IBAN:</div>
                 <div className="flex items-center gap-2">
                   <div className="text-sm text-emerald-400 font-mono font-bold bg-gray-900 px-3 py-2 rounded-lg border border-gray-800 flex-1 truncate">
-                    UA883220010000026205327496421
+                    {user?.iban || 'UA883220010000026205327496421'}
                   </div>
                   <button 
                     onClick={handleCopyIban}

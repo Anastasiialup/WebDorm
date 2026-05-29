@@ -12,18 +12,18 @@ export class DormitoryController {
   constructor(private readonly dormitoryService: DormitoryService) {}
 
   @Get()
-  findAll() {
-    return this.dormitoryService.findAll();
+  findAll(@CurrentUser() user: { id: string; role: Role }) {
+    return this.dormitoryService.findAll(user);
   }
 
   @Get('plans')
-  getPlans(@CurrentUser() user: any) {
+  getPlans(@CurrentUser() user: { id: string; role: Role }) {
     return this.dormitoryService.getPlans(user);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.dormitoryService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user: { id: string; role: Role }) {
+    return this.dormitoryService.findOne(id, user);
   }
 
   @Post()
@@ -49,8 +49,12 @@ export class DormitoryController {
 
   @Patch('floors/:floorId')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  updateFloor(@Param('floorId') floorId: string, @Body() data: any) {
-    return this.dormitoryService.updateFloor(floorId, data);
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  updateFloor(
+    @Param('floorId') floorId: string,
+    @Body() data: any,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.dormitoryService.updateFloor(floorId, data, user);
   }
 }

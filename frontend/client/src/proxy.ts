@@ -1,14 +1,20 @@
 import { auth } from '@/auth';
 import { NextResponse } from 'next/server';
 
-// Routes accessible only when NOT authenticated
 const publicRoutes = ['/auth/login', '/auth/register', '/auth/error'];
-// Routes that require authentication
 const protectedRoutes = ['/dashboard', '/cabinet', '/admin', '/bookings', '/maintenance'];
-// Routes that require specific roles
 const adminRoutes = ['/admin'];
 const accountantRoutes = ['/admin/finance'];
 const masterRoutes = ['/admin/maintenance'];
+
+/** Routes watchman cannot access (staff CRUD, full dorm admin, finance, etc.) */
+const watchmanBlockedPrefixes = [
+  '/admin/staff',
+  '/admin/dormitories',
+  '/admin/applications',
+  '/admin/finance',
+  '/admin/maintenance',
+];
 
 export default auth((req) => {
   const { nextUrl, auth: session } = req;
@@ -16,19 +22,16 @@ export default auth((req) => {
   const userRole = session?.user?.role;
   const path = nextUrl.pathname;
 
-  // Redirect authenticated users away from auth pages
   if (isLoggedIn && publicRoutes.some((r) => path.startsWith(r))) {
     return NextResponse.redirect(new URL('/dashboard', nextUrl));
   }
 
-  // Require login for protected routes
   if (!isLoggedIn && protectedRoutes.some((r) => path.startsWith(r))) {
     const loginUrl = new URL('/auth/login', nextUrl);
     loginUrl.searchParams.set('callbackUrl', path);
     return NextResponse.redirect(loginUrl);
   }
 
-  // RBAC guards
   if (path.startsWith('/admin') && userRole !== 'ADMIN') {
     if (accountantRoutes.some((r) => path.startsWith(r)) && userRole === 'ACCOUNTANT') {
       return NextResponse.next();
@@ -36,8 +39,10 @@ export default auth((req) => {
     if (masterRoutes.some((r) => path.startsWith(r)) && userRole === 'MASTER') {
       return NextResponse.next();
     }
-    // WATCHMAN can access all admin routes except staff management (create/delete handled on backend)
     if (userRole === 'WATCHMAN') {
+      if (watchmanBlockedPrefixes.some((r) => path.startsWith(r))) {
+        return NextResponse.redirect(new URL('/403', nextUrl));
+      }
       return NextResponse.next();
     }
     return NextResponse.redirect(new URL('/403', nextUrl));

@@ -30,43 +30,7 @@ export default async function DashboardPage() {
     console.error('Failed to fetch stats:', error);
   }
 
-  // Format charts data
-  const roomChartData = stats?.rooms?.counts
-    ? [
-        { label: 'Вільні місця', value: stats.rooms.vacantBeds || 0, color: '#10b981' },
-        { label: 'Зайняті місця', value: stats.rooms.occupiedBeds || 0, color: '#8b5cf6' },
-        { label: 'В ремонті', value: stats.rooms.counts.MAINTENANCE * 2 || 0, color: '#f43f5e' }, // approximation of beds in maintenance rooms
-      ]
-    : [];
-
-  const maintenanceCatData = stats?.maintenance?.categoryCounts
-    ? [
-        { label: 'Електрика', value: stats.maintenance.categoryCounts.ELECTRICAL || 0 },
-        { label: 'Сантехніка', value: stats.maintenance.categoryCounts.PLUMBING || 0 },
-        { label: 'Меблі', value: stats.maintenance.categoryCounts.FURNITURE || 0 },
-        { label: 'Опалення', value: stats.maintenance.categoryCounts.HEATING || 0 },
-        { label: 'Інше', value: stats.maintenance.categoryCounts.OTHER || 0 },
-      ]
-    : [];
-
-  const paymentStatusData = stats?.statusStats
-    ? [
-        { label: 'Сплачені', value: stats.statusStats.PAID?.count || 0 },
-        { label: 'Очікують', value: stats.statusStats.PENDING?.count || 0 },
-        { label: 'Борги', value: stats.statusStats.OVERDUE?.count || 0 },
-      ]
-    : [];
-
-  const paymentTrendData = stats?.monthlyTrends || [];
-
-  const masterStatusData = stats?.statusCounts
-    ? [
-        { label: 'Відкриті', value: stats.statusCounts.OPEN || 0 },
-        { label: 'В роботі', value: stats.statusCounts.IN_PROGRESS || 0 },
-        { label: 'Вирішені', value: stats.statusCounts.RESOLVED || 0 },
-        { label: 'Закриті', value: stats.statusCounts.CLOSED || 0 },
-      ]
-    : [];
+  // Stats formatting is deferred to the client component
 
   return (
     <div className="min-h-screen bg-gray-950">
@@ -201,13 +165,9 @@ export default async function DashboardPage() {
                   <div className="text-2xl mb-2">📢</div>
                   <div className="font-medium text-sm">Оголошення</div>
                 </a>
-                <a href="/dashboard/plans" className="card-hover p-4 border-emerald-500/30 bg-emerald-500/5">
-                  <div className="text-2xl mb-2">🗺️</div>
-                  <div className="font-medium text-sm text-emerald-400">Перегляд плану</div>
-                </a>
-                <a href="/admin/floors" className="card-hover p-4">
+                <a href="/admin/floors" className="card-hover p-4 border-emerald-500/30 bg-emerald-500/5">
                   <div className="text-2xl mb-2">🏢</div>
-                  <div className="font-medium text-sm">Поверхи та plan</div>
+                  <div className="font-medium text-sm text-emerald-400">Гуртожитки</div>
                 </a>
                 <a href="/admin/inventory" className="card-hover p-4">
                   <div className="text-2xl mb-2">📦</div>
@@ -225,12 +185,7 @@ export default async function DashboardPage() {
           {stats && (
             <CollapsibleAnalytics
               userRole={user.role}
-              roomChartData={roomChartData}
-              maintenanceCatData={maintenanceCatData}
-              paymentStatusData={paymentStatusData}
-              paymentTrendData={paymentTrendData}
-              masterStatusData={masterStatusData}
-              categoryCounts={stats.categoryCounts || stats.maintenance?.categoryCounts}
+              stats={stats}
             />
           )}
         </div>

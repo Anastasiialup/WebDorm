@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AnnouncementCategory } from '@prisma/client';
+import { Role } from '@prisma/client';
+import {
+  assertDormAccess,
+  getManagedDormitoryIds,
+} from '../common/staff-scope.util';
 import { TelegramService } from '../notification/telegram.service';
 import { EmailService } from '../notification/email.service';
 
@@ -61,8 +65,24 @@ export class AnnouncementService {
     return ads;
   }
 
-  async create(authorId: string, data: any) {
+  private async enforceWatchmanDorm(
+    role: Role,
+    userId: string,
+    dormitoryId: string | null,
+  ) {
+    if (role !== Role.WATCHMAN) return;
+    const managedIds = await getManagedDormitoryIds(this.prisma, userId, role);
+    if (!dormitoryId) {
+      throw new ForbiddenException('Вахтер може публікувати лише оголошення свого гуртожитку');
+    }
+    assertDormAccess(managedIds, dormitoryId);
+  }
+
+  async create(authorId: string, data: any, role?: Role) {
     const dormitoryId = data.dormitoryId === '' || !data.dormitoryId ? null : data.dormitoryId;
+    if (role === Role.WATCHMAN) {
+      await this.enforceWatchmanDorm(role, authorId, dormitoryId);
+    }
     const {
       title,
       content,
@@ -100,12 +120,24 @@ export class AnnouncementService {
     return announcement;
   }
 
-  async update(id: string, data: any) {
+  async update(
+    id: string,
+    data: any,
+    user?: { id: string; role: Role },
+  ) {
     const existing = await this.prisma.announcement.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Announcement not found');
 
+    if (user?.role === Role.WATCHMAN) {
+      await this.enforceWatchmanDorm(user.role, user.id, existing.dormitoryId);
+    }
+
     const newlyPublished = !existing.isPublished && data.isPublished;
     const dormitoryId = data.dormitoryId === '' || data.dormitoryId === null ? null : (data.dormitoryId === undefined ? existing.dormitoryId : data.dormitoryId);
+
+    if (user?.role === Role.WATCHMAN) {
+      await this.enforceWatchmanDorm(user.role, user.id, dormitoryId);
+    }
 
     const {
       title,
@@ -144,7 +176,12 @@ export class AnnouncementService {
     return announcement;
   }
 
-  async delete(id: string) {
+  async delete(id: string, user?: { id: string; role: Role }) {
+    const existing = await this.prisma.announcement.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Announcement not found');
+    if (user?.role === Role.WATCHMAN) {
+      await this.enforceWatchmanDorm(user.role, user.id, existing.dormitoryId);
+    }
     return this.prisma.announcement.delete({ where: { id } });
   }
 

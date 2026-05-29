@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto, LoginDto } from './dto/auth.dto';
 import { Role } from '@prisma/client';
 import { OAuth2Client } from 'google-auth-library';
+import { RecaptchaService } from './recaptcha.service';
 
 export interface AuthTokens {
   accessToken: string;
@@ -36,6 +37,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
     private config: ConfigService,
+    private recaptcha: RecaptchaService,
   ) {
     this.googleClient = new OAuth2Client(this.config.get<string>('GOOGLE_CLIENT_ID'));
   }
@@ -70,15 +72,18 @@ export class AuthService {
   // ─────────────────────────────────────────
   // Login
   // ─────────────────────────────────────────
-  async login(dto: LoginDto): Promise<AuthResponse> {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+  async login(dto: LoginDto, remoteIp?: string): Promise<AuthResponse> {
+    await this.recaptcha.verify(dto.recaptchaToken, remoteIp);
+
+    const email = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (!user || !user.passwordHash) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Невірний email або пароль');
     }
     const isValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!isValid) throw new UnauthorizedException('Invalid credentials');
-    if (!user.isActive) throw new UnauthorizedException('Account deactivated');
+    if (!isValid) throw new UnauthorizedException('Невірний email або пароль');
+    if (!user.isActive) throw new UnauthorizedException('Обліковий запис деактивовано');
 
     return { ...this.generateTokens(user.id, user.email, user.role), user: this.sanitize(user) };
   }

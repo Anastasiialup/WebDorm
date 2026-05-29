@@ -24,6 +24,7 @@ interface RoomData {
   description?: string;
   dormitoryName: string;
   floorNumber: number;
+  floorId: string;
   residents: Resident[];
 }
 
@@ -133,7 +134,7 @@ export default function AdminRoomsPage() {
       description: room.description || '',
       status: room.status,
       isFurnished: room.isFurnished || false,
-      floorId: '', // Ideally we should have floorId in RoomData
+      floorId: room.floorId || '',
     });
     setIsModalOpen(true);
   }

@@ -16,21 +16,19 @@ export class StatsController {
 
   @Get('dormitory')
   @Roles(Role.ADMIN, Role.WATCHMAN)
-  async getDormitoryStats() {
-    return this.statsService.getDormitoryStats();
+  async getDormitoryStats(@CurrentUser() user: { id: string; role: Role }) {
+    return this.statsService.getDormitoryStats(user);
   }
 
   @Get('finance')
   @Roles(Role.ADMIN, Role.ACCOUNTANT)
-  async getFinanceStats() {
-    return this.statsService.getFinanceStats();
+  async getFinanceStats(@CurrentUser() user: { id: string; role: Role }) {
+    return this.statsService.getFinanceStats(user);
   }
 
   @Get('maintenance')
   @Roles(Role.ADMIN, Role.MASTER)
   async getMaintenanceStats(@CurrentUser() user: { id: string; role: Role }) {
-    // If it's a master, only show their assigned requests. Admin sees all.
-    const masterId = user.role === Role.MASTER ? user.id : undefined;
-    return this.statsService.getMaintenanceStats(masterId);
+    return this.statsService.getMaintenanceStats(user);
   }
 }

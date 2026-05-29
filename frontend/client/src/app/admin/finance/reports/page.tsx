@@ -70,60 +70,70 @@ export default function FinanceReportsPage() {
     }
   }
 
-  function handleExportExcel() {
-    if (charges.length === 0) {
-      toast.error('Немає даних для експорту');
-      return;
+  async function handleExportExcel() {
+    const toastId = toast.loading('Завантаження та підготовка повного звіту...');
+    try {
+      const listRes = await apiFetch<{ charges: Charge[] }>('api/finance?take=100000');
+      const allCharges = listRes.charges || [];
+
+      if (allCharges.length === 0) {
+        toast.dismiss(toastId);
+        toast.error('Немає даних для експорту');
+        return;
+      }
+
+      const headers = [
+        'Студент',
+        'Email',
+        'Гуртожиток',
+        'Кімната',
+        'Тип платежу',
+        'Призначення',
+        'Сума (грн)',
+        'Термін оплати',
+        'Статус',
+      ];
+
+      const rows = allCharges.map((c) => [
+        `${c.resident?.user.lastName || ''} ${c.resident?.user.firstName || ''}`,
+        c.resident?.user.email || '',
+        c.resident?.room?.floor.dormitory.name || '',
+        c.resident?.room?.number || '',
+        typeLabels[c.type] || c.type,
+        c.description || '',
+        c.amount,
+        new Date(c.dueDate).toLocaleDateString('uk-UA'),
+        c.isPaid ? 'Сплачено' : 'Не сплачено',
+      ]);
+
+      const csvContent =
+        '\uFEFF' +
+        [
+          headers.join(';'),
+          ...rows.map((row) =>
+            row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(';')
+          ),
+        ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute(
+        'download',
+        `WebDorm_Finance_Full_Report_${new Date().toISOString().slice(0, 10)}.csv`
+      );
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.dismiss(toastId);
+      toast.success('Повний звіт успішно експортовано в Excel CSV!');
+    } catch (e) {
+      toast.dismiss(toastId);
+      toast.error('Помилка при експортуванні звіту');
     }
-
-    const headers = [
-      'Студент',
-      'Email',
-      'Гуртожиток',
-      'Кімната',
-      'Тип платежу',
-      'Призначення',
-      'Сума (грн)',
-      'Термін оплати',
-      'Статус',
-    ];
-
-    const rows = charges.map((c) => [
-      `${c.resident?.user.lastName || ''} ${c.resident?.user.firstName || ''}`,
-      c.resident?.user.email || '',
-      c.resident?.room?.floor.dormitory.name || '',
-      c.resident?.room?.number || '',
-      typeLabels[c.type] || c.type,
-      c.description || '',
-      c.amount,
-      new Date(c.dueDate).toLocaleDateString('uk-UA'),
-      c.isPaid ? 'Сплачено' : 'Не сплачено',
-    ]);
-
-    // Use semicolon separator and UTF-8 BOM so MS Excel reads Cyrillic flawlessly
-    const csvContent =
-      '\uFEFF' +
-      [
-        headers.join(';'),
-        ...rows.map((row) =>
-          row.map((val) => `"${String(val).replace(/"/g, '""')}"`).join(';')
-        ),
-      ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute(
-      'download',
-      `WebDorm_Finance_Report_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    toast.success('Звіт успішно експортовано в Excel CSV!');
   }
 
   if (loading) {

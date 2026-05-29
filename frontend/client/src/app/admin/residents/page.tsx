@@ -59,6 +59,12 @@ export default function AdminResidentsPage() {
   const [selectedResident, setSelectedResident] = useState<ResidentData | null>(null);
   const [rooms, setRooms] = useState<any[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string>('');
+  const [customCheckInDate, setCustomCheckInDate] = useState(new Date().toISOString().substring(0, 10));
+
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [historyResident, setHistoryResident] = useState<ResidentData | null>(null);
+  const [residentCharges, setResidentCharges] = useState<any[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   useEffect(() => {
     load();
@@ -78,6 +84,37 @@ export default function AdminResidentsPage() {
       setRooms(available);
     } catch (e) {
       toast.error('Помилка завантаження кімнат');
+    }
+  }
+
+  async function loadResidentHistory(resident: ResidentData) {
+    setHistoryResident(resident);
+    setIsHistoryModalOpen(true);
+    setLoadingHistory(true);
+    try {
+      const res = await apiFetch<{ charges: any[] }>(`api/finance/student/${resident.id}`);
+      setResidentCharges(res.charges || []);
+    } catch (e) {
+      toast.error('Помилка завантаження рахунків');
+    } finally {
+      setLoadingHistory(false);
+    }
+  }
+
+  async function handleTogglePaidHistory(chargeId: string, currentPaidStatus: boolean) {
+    try {
+      await apiFetch(`api/finance/${chargeId}`, {
+        method: 'PATCH',
+        body: { isPaid: !currentPaidStatus },
+      });
+      toast.success('Статус оновлено');
+      if (historyResident) {
+        const res = await apiFetch<{ charges: any[] }>(`api/finance/student/${historyResident.id}`);
+        setResidentCharges(res.charges || []);
+      }
+      load();
+    } catch (e) {
+      toast.error('Помилка оновлення');
     }
   }
 
@@ -137,7 +174,10 @@ export default function AdminResidentsPage() {
     try {
       await apiFetch(`api/admin/users/${selectedResident.id}/assign-room`, {
         method: 'POST',
-        body: { roomId: selectedRoomId || null },
+        body: { 
+          roomId: selectedRoomId || null,
+          checkInDate: selectedRoomId ? customCheckInDate : undefined
+        },
       });
       setIsMoveModalOpen(false);
       toast.success('Мешканця успішно переселено');
@@ -227,13 +267,20 @@ export default function AdminResidentsPage() {
                            )}
                         </td>
                         <td><span className="badge badge-gray">{formatRoom(r.roomNumber)}</span></td>
-                        <td>
-                           {r.checkInDate ? (
-                             <span className="text-xs text-gray-300">{new Date(r.checkInDate).toLocaleDateString('uk-UA')}</span>
-                           ) : (
-                             <span className="text-xs text-gray-500">—</span>
-                           )}
-                        </td>
+                         <td>
+                            {editingId === r.id ? (
+                              <input 
+                                type="date"
+                                className="input py-1 text-xs" 
+                                value={editForm.checkInDate ? editForm.checkInDate.substring(0, 10) : (r.checkInDate ? r.checkInDate.substring(0, 10) : '')} 
+                                onChange={e => setEditForm({...editForm, checkInDate: e.target.value})} 
+                              />
+                            ) : r.checkInDate ? (
+                              <span className="text-xs text-gray-300">{new Date(r.checkInDate).toLocaleDateString('uk-UA')}</span>
+                            ) : (
+                              <span className="text-xs text-gray-500">—</span>
+                            )}
+                         </td>
                         <td>
                            {editingId === r.id ? (
                              <div className="flex gap-2 flex-col">
@@ -283,15 +330,23 @@ export default function AdminResidentsPage() {
                              </div>
                            ) : (
                              <div className="flex gap-2 justify-end">
-                                <button 
-                                  onClick={() => {
-                                    setSelectedResident(r);
-                                    setIsMoveModalOpen(true);
-                                  }} 
-                                  className="text-amber-400 hover:text-amber-300 text-xs font-bold"
-                                >
-                                  Поселити
-                                </button>
+                                 <button 
+                                   disabled={r.applicationStatus !== 'APPROVED'}
+                                   onClick={() => {
+                                     setSelectedResident(r);
+                                     setCustomCheckInDate(new Date().toISOString().substring(0, 10));
+                                     setIsMoveModalOpen(true);
+                                   }} 
+                                   className={`text-xs font-bold transition-colors ${
+                                     r.applicationStatus === 'APPROVED' 
+                                       ? 'text-amber-400 hover:text-amber-300' 
+                                       : 'text-gray-600 cursor-not-allowed opacity-50'
+                                   }`}
+                                   title={r.applicationStatus !== 'APPROVED' ? 'Поселення можливе лише після схвалення заяви' : undefined}
+                                 >
+                                   {r.roomNumber && r.roomNumber !== 'Не заселено' ? 'Переселити' : 'Поселити'}
+                                 </button>
+                                <button onClick={() => loadResidentHistory(r)} className="text-emerald-400 hover:text-emerald-300 text-xs font-bold" title="Історія рахунків">Рахунки</button>
                                 <button onClick={() => { setEditingId(r.id); setEditForm({}); }} className="text-indigo-400 hover:text-indigo-300 text-xs">Редагувати</button>
                                 <button onClick={() => handleDelete(r.id)} className="text-red-400 hover:text-red-300 text-xs">Видалити</button>
                              </div>
@@ -361,15 +416,26 @@ export default function AdminResidentsPage() {
                  </div>
                  
                  {selectedRoomId && (
-                   <div className="p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl">
-                      <div className="flex items-center gap-3">
-                         <div className="text-xl">ℹ️</div>
-                         <div className="text-xs text-gray-300">
-                            Кімната розрахована на {rooms.find(r => r.id === selectedRoomId)?.capacity} мешканців. 
-                            Поточна заповненість: {rooms.find(r => r.id === selectedRoomId)?.occupancy}
+                    <>
+                      <div className="space-y-1">
+                         <label className="text-xs font-bold text-gray-500 uppercase px-1">Дата заселення</label>
+                         <input 
+                           type="date"
+                           className="input text-gray-300 bg-gray-900 border-gray-800"
+                           value={customCheckInDate}
+                           onChange={(e) => setCustomCheckInDate(e.target.value)}
+                         />
+                      </div>
+                      <div className="p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl">
+                         <div className="flex items-center gap-3">
+                            <div className="text-xl">ℹ️</div>
+                            <div className="text-xs text-gray-300">
+                               Кімната розрахована на {rooms.find(r => r.id === selectedRoomId)?.capacity} мешканців. 
+                               Поточна заповненість: {rooms.find(r => r.id === selectedRoomId)?.occupancy}
+                            </div>
                          </div>
                       </div>
-                   </div>
+                    </>
                  )}
               </div>
 
@@ -385,6 +451,117 @@ export default function AdminResidentsPage() {
                    className="btn-primary flex-1"
                  >
                     Підтвердити
+                 </button>
+              </div>
+           </div>
+        </div>
+      )}
+
+      {/* Resident Billing History Modal */}
+      {isHistoryModalOpen && historyResident && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+           <div className="card w-full max-w-2xl p-8 space-y-6 shadow-2xl animate-slide-up overflow-y-auto max-h-[90vh]">
+              <div className="flex justify-between items-center border-b border-gray-805 pb-4">
+                 <div>
+                    <h2 className="text-xl font-bold text-gray-100">📋 Особиста справа: {historyResident.firstName} {historyResident.lastName}</h2>
+                    <p className="text-xs text-gray-400 mt-1">{historyResident.email} | {historyResident.phone || 'немає телефону'}</p>
+                 </div>
+                 <button 
+                   onClick={() => { setIsHistoryModalOpen(false); setHistoryResident(null); }}
+                   className="text-gray-500 hover:text-white text-lg cursor-pointer"
+                 >
+                    ✕
+                 </button>
+              </div>
+
+              {/* Resident Quick Info */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-900/40 rounded-xl border border-gray-800 text-xs">
+                 <div>
+                    <span className="text-gray-550 block text-[10px] uppercase font-bold text-gray-500">Кімната</span>
+                    <span className="font-bold text-white">{formatRoom(historyResident.roomNumber)}</span>
+                 </div>
+                 <div>
+                    <span className="text-gray-550 block text-[10px] uppercase font-bold text-gray-500">Пільги</span>
+                    <span className="font-bold text-white">{historyResident.hasBenefits ? 'Є (50%)' : 'Немає'}</span>
+                 </div>
+                 <div>
+                    <span className="text-gray-550 block text-[10px] uppercase font-bold text-gray-500">Статус заяви</span>
+                    <span className="font-bold text-white">{appStatusLabels[historyResident.applicationStatus] || historyResident.applicationStatus}</span>
+                 </div>
+                 <div>
+                    <span className="text-gray-550 block text-[10px] uppercase font-bold text-gray-500">Оплачено до</span>
+                    <span className="font-bold text-white">
+                       {historyResident.paidUntil ? new Date(historyResident.paidUntil).toLocaleDateString('uk-UA') : 'немає даних'}
+                    </span>
+                 </div>
+              </div>
+
+              {/* Charges History List */}
+              <div className="space-y-4">
+                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide">Історія рахунків та оплат</h3>
+                 {loadingHistory ? (
+                    <div className="text-center py-8 text-gray-500 text-sm">Завантаження рахунків...</div>
+                 ) : residentCharges.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500 text-sm italic">Не знайдено жодного виписаного рахунку.</div>
+                 ) : (
+                    <div className="overflow-hidden border border-gray-800 rounded-xl">
+                       <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                             <tr className="bg-gray-900 border-b border-gray-800 text-gray-400 font-semibold">
+                                <th className="px-4 py-3">Призначення / Період</th>
+                                <th className="px-4 py-3">Сума</th>
+                                <th className="px-4 py-3">Термін</th>
+                                <th className="px-4 py-3">Статус</th>
+                                <th className="px-4 py-3 text-right">Дія</th>
+                             </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-850">
+                             {residentCharges.map((charge) => {
+                                const isOverdue = !charge.isPaid && new Date(charge.dueDate) < new Date();
+                                return (
+                                   <tr key={charge.id} className="hover:bg-indigo-950/10 bg-gray-950/20">
+                                      <td className="px-4 py-3">
+                                         <div className="font-bold text-gray-200">{charge.description || 'Рахунок'}</div>
+                                         {charge.period && <div className="text-[10px] text-indigo-400 font-mono font-bold">Період: {charge.period}</div>}
+                                      </td>
+                                      <td className="px-4 py-3 font-bold text-white">{charge.amount} ₴</td>
+                                      <td className="px-4 py-3 text-gray-400">{new Date(charge.dueDate).toLocaleDateString('uk-UA')}</td>
+                                      <td className="px-4 py-3">
+                                         {charge.isPaid ? (
+                                            <span className="badge badge-green">Сплачено</span>
+                                         ) : isOverdue ? (
+                                            <span className="badge badge-red font-bold">Борг</span>
+                                         ) : (
+                                            <span className="badge badge-yellow">Очікує</span>
+                                         )}
+                                      </td>
+                                      <td className="px-4 py-3 text-right">
+                                         <button
+                                           onClick={() => handleTogglePaidHistory(charge.id, charge.isPaid)}
+                                           className={`px-2.5 py-1 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                                             charge.isPaid
+                                               ? 'bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/20'
+                                               : 'bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/20'
+                                           }`}
+                                         >
+                                            {charge.isPaid ? 'Відмінити' : 'Оплачено'}
+                                         </button>
+                                      </td>
+                                   </tr>
+                                );
+                             })}
+                          </tbody>
+                       </table>
+                    </div>
+                 )}
+              </div>
+
+              <div className="pt-4 border-t border-gray-800 flex justify-end">
+                 <button 
+                   onClick={() => { setIsHistoryModalOpen(false); setHistoryResident(null); }}
+                   className="btn-secondary text-xs"
+                 >
+                    Закрити
                  </button>
               </div>
            </div>

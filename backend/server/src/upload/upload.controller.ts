@@ -8,7 +8,11 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  Query,
+  Res,
+  ForbiddenException,
 } from '@nestjs/common';
+import * as express from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -28,6 +32,35 @@ export class UploadController {
     private readonly uploadService: UploadService,
     private readonly prisma: PrismaService,
   ) {}
+
+  @Get('document')
+  async downloadDocument(
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('role') currentUserRole: string,
+    @Query('url') encryptedUrl: string,
+    @Res() res: express.Response,
+  ) {
+    if (!encryptedUrl) {
+      throw new BadRequestException('URL parameter is required.');
+    }
+
+    const hasAccess = await this.uploadService.verifyDocumentAccess(
+      encryptedUrl,
+      currentUserId,
+      currentUserRole,
+    );
+
+    if (!hasAccess) {
+      throw new ForbiddenException('You do not have access to this document.');
+    }
+
+    const { decryptedBuffer, mimeType, fileName } =
+      await this.uploadService.downloadAndDecryptDocument(encryptedUrl);
+
+    res.setHeader('Content-Type', mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+    res.send(decryptedBuffer);
+  }
 
   @Post('profile-photo')
   @ApiConsumes('multipart/form-data')

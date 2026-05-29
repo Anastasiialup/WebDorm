@@ -1,18 +1,19 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { loginWithCredentials } from '@/lib/auth-api';
+import {
+  RECAPTCHA_VERSION,
+  renderRecaptchaV2,
+  getRecaptchaToken,
+  resetRecaptchaV2,
+  loadRecaptchaV3,
+} from '@/lib/recaptcha';
 
-function generateCaptcha() {
-  const a = Math.floor(Math.random() * 20) + 1;
-  const b = Math.floor(Math.random() * 15) + 1;
-  const ops = ['+', '-'] as const;
-  const op = ops[Math.floor(Math.random() * ops.length)];
-  const answer = op === '+' ? a + b : a - b;
-  return { question: `${a} ${op} ${b} = ?`, answer };
-}
+const IS_V2 = RECAPTCHA_VERSION === 'v2';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,46 +25,97 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [captchaReady, setCaptchaReady] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
 
-  // CAPTCHA
-  const [captcha, setCaptcha] = useState<{ question: string; answer: number } | null>(null);
-  const [captchaInput, setCaptchaInput] = useState('');
-
-  const refreshCaptcha = useCallback(() => {
-    setCaptcha(generateCaptcha());
-    setCaptchaInput('');
-  }, []);
+  const captchaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    refreshCaptcha();
-  }, [refreshCaptcha]);
+    let cancelled = false;
+
+    async function init() {
+      try {
+        if (IS_V2) {
+          const el = captchaRef.current;
+          if (!el) {
+            requestAnimationFrame(() => {
+              if (!cancelled) void init();
+            });
+            return;
+          }
+          await renderRecaptchaV2(el);
+        } else {
+          await loadRecaptchaV3();
+        }
+        if (!cancelled) {
+          setCaptchaReady(true);
+          setCaptchaError('');
+        }
+      } catch {
+        if (!cancelled) {
+          setCaptchaError(
+            'Не вдалося завантажити reCAPTCHA. Перевірте ключі та додайте localhost у Google Console → Domains.',
+          );
+        }
+      }
+    }
+
+    init();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
 
-    // Validate CAPTCHA
-    if (!captcha || Number(captchaInput) !== captcha.answer) {
-      setError('Невірна відповідь на CAPTCHA. Спробуйте ще раз.');
-      refreshCaptcha();
+    let recaptchaToken: string;
+    try {
+      recaptchaToken = await getRecaptchaToken('login');
+    } catch {
+      if (IS_V2) {
+        setError('Поставте галочку «Я не робот» перед входом.');
+        resetRecaptchaV2();
+      } else {
+        setError(
+          captchaError ||
+            'Перевірка reCAPTCHA недоступна. Перезавантажте сторінку.',
+        );
+      }
       return;
     }
 
     setLoading(true);
 
-    const res = await signIn('credentials', {
-      email,
-      password,
-      redirect: false,
-      callbackUrl,
-    });
+    try {
+      const data = await loginWithCredentials(email, password, recaptchaToken);
 
-    setLoading(false);
+      const res = await signIn('credentials', {
+        redirect: false,
+        callbackUrl,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        userId: data.user.id,
+        email: data.user.email,
+        role: data.user.role,
+        name: `${data.user.firstName ?? ''} ${data.user.lastName ?? ''}`.trim(),
+        image: data.user.avatarUrl ?? undefined,
+      });
 
-    if (res?.error) {
-      setError('Невірний email або пароль');
-    } else {
-      router.push(callbackUrl);
+      if (res?.error) {
+        setError('Не вдалося створити сесію. Спробуйте ще раз.');
+        if (IS_V2) resetRecaptchaV2();
+      } else {
+        router.push(callbackUrl);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Помилка входу';
+      setError(message);
+      if (IS_V2) resetRecaptchaV2();
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -74,13 +126,11 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
-      {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full bg-indigo-600/20 blur-[120px]" />
       </div>
 
       <div className="relative w-full max-w-md animate-fade-in">
-        {/* Header */}
         <div className="mb-8 text-center">
           <Link href="/" className="inline-block hover:opacity-80 transition-opacity">
             <img src="/logo.png" alt="WebDorm Logo" className="h-14 w-auto mx-auto" />
@@ -88,13 +138,12 @@ export default function LoginPage() {
           <p className="text-gray-400 mt-4 text-sm">Система управління гуртожитком ЖПУ</p>
         </div>
 
-        {/* Card */}
         <div className="card p-8">
           <h2 className="text-xl font-semibold text-gray-100 mb-6">Вхід до системи</h2>
 
-          {/* Google button */}
           <button
             id="google-login-btn"
+            type="button"
             onClick={handleGoogle}
             disabled={googleLoading}
             className="btn-secondary w-full mb-4"
@@ -112,14 +161,12 @@ export default function LoginPage() {
             {googleLoading ? 'Завантаження...' : 'Увійти через Google'}
           </button>
 
-          {/* Divider */}
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px bg-gray-800" />
             <span className="text-xs text-gray-500">або</span>
             <div className="flex-1 h-px bg-gray-800" />
           </div>
 
-          {/* Credentials form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login-email" className="label">Email</label>
@@ -149,31 +196,34 @@ export default function LoginPage() {
               />
             </div>
 
-            {/* CAPTCHA */}
             <div>
-              <label htmlFor="login-captcha" className="label">Перевірка безпеки</label>
-              <div className="flex items-center gap-3">
-                <div className="flex-shrink-0 bg-gray-800/80 border border-gray-700 rounded-xl px-4 py-2.5 font-mono text-indigo-400 text-base tracking-wider select-none">
-                  {captcha?.question}
+              <label className="label">Перевірка безпеки</label>
+              {IS_V2 ? (
+                <div className="flex justify-center rounded-xl border border-gray-800 bg-gray-900/50 p-3 min-h-[78px]">
+                  <div ref={captchaRef} />
                 </div>
-                <input
-                  id="login-captcha"
-                  type="number"
-                  className="input flex-1"
-                  placeholder="Відповідь"
-                  value={captchaInput}
-                  onChange={(e) => setCaptchaInput(e.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={refreshCaptcha}
-                  className="text-gray-500 hover:text-indigo-400 transition-colors text-lg"
-                  title="Оновити CAPTCHA"
-                >
-                  🔄
-                </button>
-              </div>
+              ) : (
+                <div className="rounded-xl border border-gray-800 bg-gray-900/50 px-4 py-3 flex items-center gap-3">
+                  <span className="text-2xl shrink-0" aria-hidden>🛡️</span>
+                  <p className="text-xs text-gray-400 leading-relaxed">
+                    Google reCAPTCHA перевірить вас автоматично після натискання «Увійти».
+                    Окремого чекбокса немає — це нормально для вашого типу ключів (v3).
+                  </p>
+                </div>
+              )}
+              {!IS_V2 && (
+                <>
+                  {captchaReady && (
+                    <span className="block text-xs text-emerald-400/80 mt-1">Захист активний</span>
+                  )}
+                  {!captchaReady && !captchaError && (
+                    <span className="block text-xs text-amber-400/80 mt-1">Завантаження...</span>
+                  )}
+                </>
+              )}
+              {captchaError && (
+                <p className="text-xs text-red-400/90 mt-2">{captchaError}</p>
+              )}
             </div>
 
             {error && (
@@ -185,7 +235,7 @@ export default function LoginPage() {
             <button
               id="login-submit-btn"
               type="submit"
-              disabled={loading}
+              disabled={loading || (!IS_V2 && !captchaReady)}
               className="btn-primary w-full"
             >
               {loading ? (
@@ -196,7 +246,6 @@ export default function LoginPage() {
           </form>
         </div>
 
-        {/* Footer */}
         <p className="text-center text-sm text-gray-500 mt-6">
           Немає акаунту?{' '}
           <Link href="/auth/register" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">

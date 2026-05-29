@@ -14,6 +14,7 @@ import { FinanceService } from './finance.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '@prisma/client';
 
 @Controller('finance')
 @UseGuards(JwtAuthGuard)
@@ -22,7 +23,7 @@ export class FinanceController {
 
   @Get()
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async getPayments(
     @Query('skip') skip?: number,
     @Query('take') take?: number,
@@ -39,23 +40,30 @@ export class FinanceController {
     return this.financeService.getStudentPayments(req.user.id);
   }
 
+  @Get('student/:userId')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
+  async getAnyStudentPayments(@Param('userId') userId: string) {
+    return this.financeService.getStudentPayments(userId);
+  }
+
   @Get('summary')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async getFinanceSummary() {
     return this.financeService.getFinanceSummary();
   }
 
   @Get('debtors')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async getDebtors() {
     return this.financeService.getDebtors();
   }
 
   @Post()
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async createCharge(
     @Body()
     body: {
@@ -72,7 +80,7 @@ export class FinanceController {
 
   @Patch(':id')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async updatePaymentStatus(
     @Param('id') id: string,
     @Body('isPaid') isPaid: boolean,
@@ -82,7 +90,7 @@ export class FinanceController {
 
   @Post('import')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async importUniversityDebts(@Body('emails') emails: string[]) {
     return this.financeService.importUniversityDebts(emails);
   }
@@ -97,7 +105,7 @@ export class FinanceController {
 
   @Post('clear-debt/:userId')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async clearTuitionDebt(@Param('userId') userId: string) {
     return this.financeService.clearTuitionDebt(userId);
   }
@@ -121,9 +129,19 @@ export class FinanceController {
     return this.financeService.createAdvanceCheckoutSession(req.user.id, Number(months), successUrl, cancelUrl);
   }
 
+  @Get('trigger-bills')
+  async triggerMonthlyBillsVercelCron(@Request() req: any) {
+    // Vercel send the CRON_SECRET as a header or query parameter. We should verify it.
+    const authHeader = req.headers['authorization'];
+    if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      return { status: 'Unauthorized' };
+    }
+    return this.financeService.generateMonthlyBills();
+  }
+
   @Post('generate-monthly')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'ACCOUNTANT')
+  @Roles(Role.ADMIN, Role.ACCOUNTANT)
   async generateMonthlyBills() {
     return this.financeService.generateMonthlyBills();
   }

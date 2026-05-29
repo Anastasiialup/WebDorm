@@ -29,6 +29,7 @@ interface Dormitory {
   hasFirstAidStation: boolean;
   firstAidStationLocation: string | null;
   floors?: any[];
+  summerPriceIncrease: number;
 }
 
 export default function AdminDormitoriesPage() {
@@ -70,6 +71,7 @@ export default function AdminDormitoriesPage() {
     firstAidStationLocation: '',
     phone: '',
     email: '',
+    summerPriceIncrease: 0,
   });
 
   useEffect(() => {
@@ -222,23 +224,27 @@ export default function AdminDormitoriesPage() {
       firstAidStationLocation: dorm.firstAidStationLocation || '',
       phone: dorm.phone || '',
       email: dorm.email || '',
+      summerPriceIncrease: dorm.summerPriceIncrease || 0,
     });
     setIsModalOpen(true);
   }
 
   async function openFloors(dormId: string) {
     setActiveDormId(dormId);
-    const dorm = dormitories.find(d => d.id === dormId);
-    if (dorm) setActiveDorm(dorm);
     setIsFloorModalOpen(true);
     try {
-      // Add a timestamp to bypass browser cache
-      const res = await apiFetch<any>(`api/dormitories/plans?t=${Date.now()}`);
-      const dormData = res.find((d: any) => d.id === dormId);
-      if (dormData && dormData.floors) {
-        // Sort floors by number just in case
-        const sorted = [...dormData.floors].sort((a, b) => a.number - b.number);
+      const dormData = await apiFetch<any>(`api/dormitories/${dormId}`);
+      setActiveDorm({
+        ...dormData,
+        totalFloors: dormData.floors?.length ?? dormData.totalFloors,
+      });
+      if (dormData.floors) {
+        const sorted = [...dormData.floors].sort(
+          (a: { number: number }, b: { number: number }) => a.number - b.number,
+        );
         setActiveDormFloors(sorted);
+      } else {
+        setActiveDormFloors([]);
       }
     } catch (e) {
       toast.error('Помилка завантаження поверхів');
@@ -318,6 +324,7 @@ export default function AdminDormitoriesPage() {
       firstAidStationLocation: '',
       phone: '',
       email: '',
+      summerPriceIncrease: 0,
     });
     setIsModalOpen(true);
   }
@@ -371,6 +378,9 @@ export default function AdminDormitoriesPage() {
                   <div className="flex gap-2 flex-wrap mb-3">
                     <span className="badge badge-indigo">Тип: {dorm.type || 'не вказано'}</span>
                     <span className="badge badge-gray">{dorm.totalFloors} поверхів</span>
+                    {dorm.summerPriceIncrease > 0 && (
+                      <span className="badge badge-yellow">☀️ Націнка влітку: +{dorm.summerPriceIncrease} ₴</span>
+                    )}
                   </div>
                   
                   <div className="flex gap-2 flex-wrap mb-4">
@@ -570,7 +580,7 @@ export default function AdminDormitoriesPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="label">Назва гуртожитку</label>
                   <input required type="text" className="input" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} placeholder="Гуртожиток №1" />
@@ -578,6 +588,10 @@ export default function AdminDormitoriesPage() {
                 <div>
                   <label className="label">Кількість поверхів</label>
                   <input required type="number" className="input" min="1" value={formData.totalFloors} onChange={e => setFormData({...formData, totalFloors: parseInt(e.target.value)})} />
+                </div>
+                <div>
+                  <label className="label">Літнє підвищення (грн)</label>
+                  <input required type="number" className="input" min="0" value={formData.summerPriceIncrease} onChange={e => setFormData({...formData, summerPriceIncrease: parseFloat(e.target.value) || 0})} placeholder="Наприклад: 200" />
                 </div>
               </div>
 
@@ -718,8 +732,18 @@ export default function AdminDormitoriesPage() {
                   </div>
                 </div>
               ))}
+              {activeDormFloors.length > 0 &&
+                activeDorm &&
+                activeDormFloors.length !== activeDorm.totalFloors && (
+                  <div className="text-center py-2 text-amber-400 text-xs">
+                    Увага: у базі {activeDormFloors.length} поверх(ів), очікується{' '}
+                    {activeDorm.totalFloors}. Натисніть «Оновити та синхронізувати».
+                  </div>
+                )}
               {activeDormFloors.length === 0 && (
-                <div className="text-center py-8 text-gray-500">Поверхи ще не згенеровані.</div>
+                <div className="text-center py-8 text-gray-500">
+                  Поверхи ще не згенеровані. Вкажіть кількість і натисніть синхронізацію.
+                </div>
               )}
             </div>
             
