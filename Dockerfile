@@ -2,7 +2,7 @@
 FROM node:20-alpine AS backend-build
 WORKDIR /app/backend
 COPY backend/server/package*.json ./
-RUN npm install --no-fund --no-audit
+RUN npm install --ignore-scripts --no-fund --no-audit
 COPY backend/server/ ./
 RUN npx prisma generate
 RUN npm run build
@@ -11,7 +11,7 @@ RUN npm run build
 FROM node:20-alpine AS frontend-build
 WORKDIR /app/frontend
 COPY frontend/client/package*.json ./
-RUN npm install --no-fund --no-audit
+RUN npm install --ignore-scripts --no-fund --no-audit
 COPY frontend/client/ ./
 ENV NEXT_PUBLIC_API_ENDPOINT=/api/backend/
 RUN npm run build
@@ -24,7 +24,7 @@ RUN npm install -g pm2
 
 # Install backend production dependencies
 COPY --from=backend-build /app/backend/package*.json ./backend/
-RUN cd backend && npm install --omit=dev --no-fund --no-audit
+RUN cd backend && npm install --ignore-scripts --omit=dev --no-fund --no-audit
 COPY --from=backend-build /app/backend/dist ./backend/dist
 COPY --from=backend-build /app/backend/prisma ./backend/prisma
 RUN cd backend && npx prisma generate
