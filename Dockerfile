@@ -1,0 +1,40 @@
+# Stage 1: Build Backend
+FROM node:20-alpine AS backend-build
+WORKDIR /app/backend
+COPY backend/server/package*.json ./
+RUN npm ci
+COPY backend/server/ ./
+RUN npx prisma generate
+RUN npm run build
+
+# Stage 2: Build Frontend
+FROM node:20-alpine AS frontend-build
+WORKDIR /app/frontend
+COPY frontend/client/package*.json ./
+RUN npm ci
+COPY frontend/client/ ./
+ENV NEXT_PUBLIC_API_ENDPOINT=/api/backend/
+RUN npm run build
+
+# Stage 3: Production
+FROM node:20-alpine
+WORKDIR /app
+
+RUN npm install -g pm2
+
+# Install backend production dependencies
+COPY --from=backend-build /app/backend/package*.json ./backend/
+RUN cd backend && npm ci --only=production
+COPY --from=backend-build /app/backend/dist ./backend/dist
+COPY --from=backend-build /app/backend/prisma ./backend/prisma
+RUN cd backend && npx prisma generate
+
+# Copy frontend standalone build
+COPY --from=frontend-build /app/frontend/.next/standalone ./frontend
+COPY --from=frontend-build /app/frontend/.next/static ./frontend/.next/static
+COPY --from=frontend-build /app/frontend/public ./frontend/public
+
+# Add PM2 config
+COPY ecosystem.config.js .
+
+CMD ["pm2-runtime", "ecosystem.config.js"]

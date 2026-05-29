@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+.git
+.env
+.env.local
+backend/server/node_modules
+backend/server/dist
+frontend/client/node_modules
+frontend/client/.next
