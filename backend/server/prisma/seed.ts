@@ -152,6 +152,145 @@ async function main() {
     });
   }
 
+  // ─── Mock Students & Residents for Occupancy ─────────────────
+  const room101 = await prisma.room.findFirst({ where: { number: '101' } });
+  const room102 = await prisma.room.findFirst({ where: { number: '102' } });
+  const room204 = await prisma.room.findFirst({ where: { number: '204' } });
+
+  const studentUser = await prisma.user.findUnique({ where: { email: 'student@ztu.edu.ua' } });
+  if (studentUser && room101) {
+    await prisma.resident.upsert({
+      where: { userId: studentUser.id },
+      update: { roomId: room101.id },
+      create: {
+        userId: studentUser.id,
+        roomId: room101.id,
+        studentId: 'KB-22101',
+        faculty: 'ФКТМ',
+        year: 2,
+        checkInDate: new Date('2024-09-01'),
+        isActive: true,
+      },
+    });
+  }
+
+  // Add more students for occupancy numbers
+  const studentNames = [
+    { email: 'olga@ztu.edu.ua', first: 'Ольга', last: 'Ковальчук', room: room101 },
+    { email: 'petro@ztu.edu.ua', first: 'Петро', last: 'Сидоренко', room: room102 },
+    { email: 'maria@ztu.edu.ua', first: 'Марія', last: 'Бойко', room: room204 },
+  ];
+
+  for (const s of studentNames) {
+    if (s.room) {
+      const pHash = await bcrypt.hash('Student123!', 12);
+      const u = await prisma.user.upsert({
+        where: { email: s.email },
+        update: {},
+        create: {
+          email: s.email,
+          firstName: s.first,
+          lastName: s.last,
+          name: `${s.first} ${s.last}`,
+          passwordHash: pHash,
+          role: Role.STUDENT,
+          emailVerified: new Date(),
+        },
+      });
+
+      await prisma.resident.upsert({
+        where: { userId: u.id },
+        update: { roomId: s.room.id },
+        create: {
+          userId: u.id,
+          roomId: s.room.id,
+          studentId: `KB-2210${Math.floor(Math.random() * 90) + 10}`,
+          faculty: 'ФКТМ',
+          year: 2,
+          checkInDate: new Date('2024-09-01'),
+          isActive: true,
+        },
+      });
+
+      // Update room statuses to make it realistic
+      await prisma.room.update({
+        where: { id: s.room.id },
+        data: { status: RoomStatus.OCCUPIED },
+      });
+    }
+  }
+
+  // Set one room as under maintenance
+  const room103 = await prisma.room.findFirst({ where: { number: '103' } });
+  if (room103) {
+    await prisma.room.update({
+      where: { id: room103.id },
+      data: { status: RoomStatus.MAINTENANCE },
+    });
+  }
+
+  // ─── Mock Payments for Accountant Charts ─────────────────────
+  if (studentUser) {
+    const paymentRecords = [
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 5, 12) },
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 4, 10) },
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 3, 11) },
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 2, 15) },
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 1, 9) },
+      { amount: 1500, type: PaymentType.RENT, status: PaymentStatus.PENDING, paidAt: null },
+      { amount: 450, type: PaymentType.UTILITY, status: PaymentStatus.PAID, paidAt: new Date(now.getFullYear(), now.getMonth() - 1, 15) },
+      { amount: 450, type: PaymentType.UTILITY, status: PaymentStatus.OVERDUE, paidAt: null },
+      { amount: 200, type: PaymentType.FINE, status: PaymentStatus.OVERDUE, paidAt: null },
+    ];
+
+    for (let i = 0; i < paymentRecords.length; i++) {
+      const p = paymentRecords[i];
+      await prisma.payment.upsert({
+        where: { id: `payment-mock-${i}` },
+        update: {},
+        create: {
+          id: `payment-mock-${i}`,
+          userId: studentUser.id,
+          amount: p.amount,
+          type: p.type,
+          status: p.status,
+          paidAt: p.paidAt,
+          description: `Оплата за ${p.type === PaymentType.RENT ? 'проживання' : p.type === PaymentType.UTILITY ? 'комунальні послуги' : 'штраф'}`,
+        },
+      });
+    }
+  }
+
+  // ─── Mock Maintenance Requests for Master/Admin Charts ───────
+  const masterUser = await prisma.user.findUnique({ where: { email: 'master@ztu.edu.ua' } });
+  if (studentUser && masterUser) {
+    const repairs = [
+      { title: 'Ремонт розетки', desc: 'Іскрить розетка біля ліжка', priority: MaintenancePriority.HIGH, status: MaintenanceStatus.OPEN, assigned: false },
+      { title: 'Протікає душ', desc: 'Змішувач протікає в душовій кімнаті', priority: MaintenancePriority.URGENT, status: MaintenanceStatus.IN_PROGRESS, assigned: true },
+      { title: 'Зламався замок у шафі', desc: 'Не зачиняються дверцята шафи', priority: MaintenancePriority.LOW, status: MaintenanceStatus.RESOLVED, assigned: true },
+      { title: 'Не гріє батарея', desc: 'Холодний радіатор опалення', priority: MaintenancePriority.HIGH, status: MaintenanceStatus.RESOLVED, assigned: true },
+      { title: 'Світло в коридорі', desc: 'Перегоріла лампа розжарювання', priority: MaintenancePriority.MEDIUM, status: MaintenanceStatus.OPEN, assigned: false },
+    ];
+
+    for (let i = 0; i < repairs.length; i++) {
+      const r = repairs[i];
+      await prisma.maintenanceRequest.upsert({
+        where: { id: `repair-mock-${i}` },
+        update: {},
+        create: {
+          id: `repair-mock-${i}`,
+          title: r.title,
+          description: r.desc,
+          priority: r.priority,
+          status: r.status,
+          requestedById: studentUser.id,
+          assignedToId: r.assigned ? masterUser.id : null,
+          roomId: room101?.id || null,
+        },
+      });
+    }
+  }
+
   console.log('✅ Seed completed!');
   console.log('\nDemo accounts:');
   console.log('  Admin:      admin@ztu.edu.ua      / Admin123!');
@@ -159,6 +298,8 @@ async function main() {
   console.log('  Master:     master@ztu.edu.ua     / Master123!');
   console.log('  Student:    student@ztu.edu.ua    / Student123!');
 }
+
+const now = new Date();
 
 main()
   .catch((e) => {
