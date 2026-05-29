@@ -33,9 +33,6 @@ export default function CollapsibleAnalytics({
       >
         <span className="text-lg font-bold text-gray-100 flex items-center gap-2">
           📊 Аналітика та статистика
-          <span className="text-[10px] text-gray-500 font-normal uppercase tracking-wider bg-gray-950 px-2 py-0.5 rounded border border-gray-800/50">
-            {isOpen ? "клацніть, щоб згорнути" : "клацніть, щоб розгорнути"}
-          </span>
         </span>
         <svg
           className={`w-5 h-5 text-gray-400 group-hover:text-purple-400 transition-transform duration-300 ${
