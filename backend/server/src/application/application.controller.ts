@@ -7,6 +7,7 @@ import {
   Body,
   Param,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApplicationService } from './application.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -15,10 +16,12 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApplicationStatus, Role } from '@prisma/client';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ImageKitInterceptor } from '../upload/imagekit.interceptor';
 
 @ApiTags('Applications')
 @Controller('applications')
 @UseGuards(JwtAuthGuard, RolesGuard)
+@UseInterceptors(ImageKitInterceptor)
 @ApiBearerAuth()
 export class ApplicationController {
   constructor(private readonly applicationService: ApplicationService) {}
