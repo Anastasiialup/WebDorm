@@ -33,33 +33,32 @@ export class EmailService {
     
     if (emails.length === 0) return;
 
-    try {
-      const info = await this.mailerService.sendMail({
-        to: 'noreply@webdorm.ztu.edu.ua',
-        bcc: emails,
-        subject: `Оновлення WebDorm: ${title}`,
-        html: `
-          <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
-            <h2 style="color: #4F46E5;">WebDorm 📢</h2>
-            <h3 style="color: #333;">${title}</h3>
-            ${imageUrl ? `<div style="margin: 15px 0;"><img src="${imageUrl}" style="max-width: 100%; border-radius: 8px;" alt="announcement image" /></div>` : ''}
-            <p style="color: #555; line-height: 1.6; white-space: pre-wrap;">${content}</p>
-            <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
-            <p style="font-size: 12px; color: #999;">
-              Ви отримали цей лист, оскільки підписалися на розсилку новин гуртожитку.
-              Ви можете змінити свої налаштування у розділі "Інформація" свого кабінету.
-            </p>
-          </div>
-        `,
-      });
-      this.logger.log(`Broadcasted email to ${emails.length} users.`);
-      const testUrl = nodemailer.getTestMessageUrl(info);
-      if (testUrl) {
-        this.logger.log(`✉️ Test Email Preview URL: ${testUrl}`);
+    this.logger.log(`Broadcasting email to ${emails.length} users individually...`);
+
+    for (const email of emails) {
+      try {
+        await this.mailerService.sendMail({
+          to: email,
+          subject: `Оновлення WebDorm: ${title}`,
+          html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
+              <h2 style="color: #4F46E5;">WebDorm 📢</h2>
+              <h3 style="color: #333;">${title}</h3>
+              ${imageUrl ? `<div style="margin: 15px 0;"><img src="${imageUrl}" style="max-width: 100%; border-radius: 8px;" alt="announcement image" /></div>` : ''}
+              <p style="color: #555; line-height: 1.6; white-space: pre-wrap;">${content}</p>
+              <hr style="border: none; border-top: 1px solid #eaeaea; margin: 20px 0;" />
+              <p style="font-size: 12px; color: #999;">
+                Ви отримали цей лист, оскільки підписалися на розсилку новин гуртожитку.
+                Ви можете змінити свої налаштування у розділі "Інформація" свого кабінету.
+              </p>
+            </div>
+          `,
+        });
+      } catch (e) {
+        this.logger.error(`Failed to send broadcast email to ${email}`, e);
       }
-    } catch (e) {
-      this.logger.error('Failed to send broadcast emails', e);
     }
+    this.logger.log(`Broadcast completed.`);
   }
 
   async sendDirectEmail(toEmail: string, subject: string, htmlContent: string) {
