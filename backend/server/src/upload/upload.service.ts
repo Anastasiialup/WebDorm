@@ -177,8 +177,10 @@ export class UploadService {
 
     if (url.includes('ik-s=')) return url;
 
+    // Encrypted documents (iv + tag) are handled by the frontend's openDocument() utility.
+    // We return them as-is so the frontend can route them through the correct proxy.
     if (url.includes('iv=') && url.includes('tag=')) {
-      return `${backendBaseUrl}/api/upload/document?url=${encodeURIComponent(url)}${token ? `&token=${token}` : ''}`;
+      return url;
     }
 
     try {
