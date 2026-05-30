@@ -154,9 +154,15 @@ function DocumentGrid({ app, onUpdate }: { app: any, onUpdate: () => void }) {
                 {doc.required && <span className="text-red-500">*</span>}
               </span>
               {app?.[doc.key] && (
-                <a href={app[doc.key]} target="_blank" className="text-xs text-indigo-400 hover:underline">
+                <button
+                  onClick={async () => {
+                    const { openDocument } = await import('@/lib/documents');
+                    await openDocument(app[doc.key]);
+                  }}
+                  className="text-xs text-indigo-400 hover:underline cursor-pointer"
+                >
                   Переглянути
-                </a>
+                </button>
               )}
             </div>
             <FileUploader 

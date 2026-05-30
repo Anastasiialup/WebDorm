@@ -242,6 +242,24 @@ function DocumentLink({ label, url }: { label: string, url?: string }) {
        <span className="text-[10px]">Відсутній</span>
     </div>
   );
+
+  const isEncrypted = url.includes('iv=') && url.includes('tag=');
+
+  if (isEncrypted) {
+    return (
+      <button
+        onClick={async () => {
+          const { openDocument } = await import('@/lib/documents');
+          await openDocument(url);
+        }}
+        className="p-3 bg-indigo-600/10 rounded-xl border border-indigo-500/30 text-indigo-300 flex items-center justify-between text-sm hover:bg-indigo-600/20 transition-colors w-full text-left cursor-pointer"
+      >
+         <span>{label}</span>
+         <span className="text-xs">👁️ Перегляд</span>
+      </button>
+    );
+  }
+
   return (
     <a 
       href={url} 
@@ -253,3 +271,4 @@ function DocumentLink({ label, url }: { label: string, url?: string }) {
     </a>
   );
 }
+

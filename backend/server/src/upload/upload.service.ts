@@ -172,7 +172,8 @@ export class UploadService {
     if (!url) return url;
 
     const endpoint = this.configService.get<string>('IMAGEKIT_URL_ENDPOINT') || '';
-    if (!url.startsWith(endpoint)) return url;
+    const isImageKit = (endpoint && url.startsWith(endpoint)) || url.includes('ik.imagekit.io/');
+    if (!isImageKit) return url;
 
     if (url.includes('ik-s=')) return url;
 
@@ -181,7 +182,7 @@ export class UploadService {
     }
 
     try {
-      const path = url.replace(endpoint, '');
+      const path = endpoint ? url.replace(endpoint, '') : new URL(url).pathname;
       const cleanPath = path.split('?')[0];
       return this.imagekit.url({
         path: cleanPath,
