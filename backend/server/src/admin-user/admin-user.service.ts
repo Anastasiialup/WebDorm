@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -182,20 +183,27 @@ export class AdminUserService {
       hashed = await bcrypt.hash(passwordHash, 12);
     }
 
-    return this.prisma.user.create({
-      data: {
-        ...userData,
-        ...(hashed && { passwordHash: hashed }),
-        ...(managedDormitoryIds && {
-          managedDormitories: {
-            connect: managedDormitoryIds.map((id: string) => ({ id })),
-          },
-        }),
-      },
-      include: {
-        managedDormitories: { select: { id: true, name: true } },
-      },
-    });
+    try {
+      return await this.prisma.user.create({
+        data: {
+          ...userData,
+          ...(hashed && { passwordHash: hashed }),
+          ...(managedDormitoryIds && {
+            managedDormitories: {
+              connect: managedDormitoryIds.map((id: string) => ({ id })),
+            },
+          }),
+        },
+        include: {
+          managedDormitories: { select: { id: true, name: true } },
+        },
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new ConflictException('Користувач з таким email вже існує');
+      }
+      throw error;
+    }
   }
 
   async updateUser(

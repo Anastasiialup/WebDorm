@@ -35,7 +35,8 @@ export class EmailService {
 
     try {
       const info = await this.mailerService.sendMail({
-        to: emails,
+        to: 'noreply@webdorm.ztu.edu.ua',
+        bcc: emails,
         subject: `Оновлення WebDorm: ${title}`,
         html: `
           <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">

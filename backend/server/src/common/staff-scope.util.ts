@@ -9,7 +9,7 @@ export async function getManagedDormitoryIds(
   role: Role,
 ): Promise<string[] | null> {
   if (role === Role.ADMIN) return null;
-  if (role === Role.WATCHMAN || role === Role.ACCOUNTANT) {
+  if (role === Role.WATCHMAN || role === Role.ACCOUNTANT || role === Role.MASTER) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { managedDormitories: { select: { id: true } } },
