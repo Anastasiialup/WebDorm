@@ -105,7 +105,7 @@ export class UploadController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.MASTER, Role.WATCHMAN)
   async uploadAdImage(@UploadedFile() file: any) {
     if (!file) throw new BadRequestException('File not provided');
     const url = await this.uploadService.uploadAdImage(file);
@@ -116,7 +116,7 @@ export class UploadController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.MASTER, Role.WATCHMAN)
   async uploadCommonRoomImage(@UploadedFile() file: any) {
     if (!file) throw new BadRequestException('File not provided');
     const url = await this.uploadService.uploadCommonRoomImage(file);

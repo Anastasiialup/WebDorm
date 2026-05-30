@@ -5,7 +5,14 @@
 import { auth } from '@/auth';
 import { getSession } from 'next-auth/react';
 
-const BASE = process.env.NEXT_PUBLIC_API_ENDPOINT ?? 'http://localhost:3000/';
+const getBaseUrl = () => {
+  if (typeof window === 'undefined') {
+    // On the server, we hit the internal backend directly to avoid proxy / relative URL issues
+    return process.env.BACKEND_URL ?? 'http://localhost:3000/';
+  }
+  // On the client, we use the Next.js proxy endpoint
+  return process.env.NEXT_PUBLIC_API_ENDPOINT ?? 'http://localhost:3000/';
+};
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown;
@@ -40,6 +47,7 @@ export async function apiFetch<T = unknown>(
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
+  const BASE = getBaseUrl();
   const url = `${BASE}${path.startsWith('/') ? path.slice(1) : path}`;
 
   const res = await fetch(url, {

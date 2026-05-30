@@ -26,22 +26,30 @@ export class RoomService {
   }
 
   async getRooms(query: any, user?: { id: string; role: Role }) {
-    const { skip = 0, take = 50, search, status } = query;
+    const { skip = 0, take = 50, search, status, dormitoryId, floorId } = query;
     const dormScope = await this.dormFilter(user);
 
     let whereClause: any = { ...dormScope };
 
-    if (search) {
-      whereClause = {
-        AND: [whereClause, { number: { contains: search, mode: 'insensitive' } }],
-      };
+    const andConditions: any[] = [];
+    if (whereClause.floor && whereClause.floor.dormitoryId && typeof whereClause.floor.dormitoryId === 'object' && 'in' in whereClause.floor.dormitoryId) {
+       // Scope is applied later via AND
     }
 
-    if (status) {
-      whereClause =
-        whereClause.AND !== undefined
-          ? { AND: [...whereClause.AND, { status }] }
-          : { AND: [whereClause, { status }] };
+    if (search) andConditions.push({ number: { contains: search, mode: 'insensitive' } });
+    if (status) andConditions.push({ status });
+    
+    // Custom filters
+    if (floorId) {
+      andConditions.push({ floorId });
+    } else if (dormitoryId) {
+      andConditions.push({ floor: { dormitoryId } });
+    }
+
+    if (andConditions.length > 0) {
+       whereClause = {
+         AND: [dormScope, ...andConditions]
+       };
     }
 
     const [rooms, total] = await this.prisma.$transaction([

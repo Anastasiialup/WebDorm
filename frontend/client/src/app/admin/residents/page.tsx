@@ -47,6 +47,8 @@ export default function AdminResidentsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
+  const [dormitoryIdFilter, setDormitoryIdFilter] = useState('');
+  const [dormitories, setDormitories] = useState<{id: string, name: string}[]>([]);
   const take = 10;
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -68,7 +70,20 @@ export default function AdminResidentsPage() {
 
   useEffect(() => {
     load();
-  }, [page, search]);
+  }, [page, search, dormitoryIdFilter]);
+
+  useEffect(() => {
+    loadDormitories();
+  }, []);
+
+  async function loadDormitories() {
+    try {
+      const res = await apiFetch<any[]>('api/dormitories');
+      setDormitories(res);
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   useEffect(() => {
     if (isMoveModalOpen) {
@@ -122,7 +137,13 @@ export default function AdminResidentsPage() {
     setLoading(true);
     try {
       const skip = page * take;
-      const res = await apiFetch<{data: ResidentData[], total: number}>(`api/admin/users/residents?skip=${skip}&take=${take}&search=${encodeURIComponent(search)}`);
+      const query = new URLSearchParams();
+      query.append('skip', String(skip));
+      query.append('take', String(take));
+      if (search) query.append('search', search);
+      if (dormitoryIdFilter) query.append('dormitoryId', dormitoryIdFilter);
+
+      const res = await apiFetch<{data: ResidentData[], total: number}>(`api/admin/users/residents?${query.toString()}`);
       setResidents(res.data);
       setTotal(res.total);
     } catch (e) {
@@ -205,15 +226,27 @@ export default function AdminResidentsPage() {
 
         <div className="card p-6 flex flex-col gap-4">
           {/* Controls */}
-          <div className="flex gap-4 items-center justify-between">
-             <input 
-               type="text" 
-               placeholder="Пошук за ПІБ або Email..." 
-               value={search}
-               onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-               className="input max-w-sm"
-             />
-             <div className="text-sm text-gray-400">
+           <div className="flex gap-4 items-center justify-between">
+             <div className="flex gap-4 items-center flex-1">
+               <input 
+                 type="text" 
+                 placeholder="Пошук за ПІБ або Email..." 
+                 value={search}
+                 onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+                 className="input max-w-sm"
+               />
+               <select 
+                 className="input max-w-[200px]"
+                 value={dormitoryIdFilter}
+                 onChange={(e) => { setDormitoryIdFilter(e.target.value); setPage(0); }}
+               >
+                 <option value="">Всі гуртожитки</option>
+                 {dormitories.map(d => (
+                   <option key={d.id} value={d.id}>{d.name}</option>
+                 ))}
+               </select>
+             </div>
+             <div className="text-sm text-gray-400 shrink-0">
                Всього записів: <span className="font-bold text-white">{total}</span>
              </div>
           </div>

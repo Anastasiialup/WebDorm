@@ -117,10 +117,11 @@ export default function AdminApplicationsPage() {
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                        {app.applicationDocUrl && <span title="Підписана заява (.p7s)">✍️</span>}
-                       {app.passportUrl && <span title="Паспорт">🪪</span>}
+                       {app.passportUrl && <span title="Паспорт">🛂</span>}
                        {app.idCodeUrl && <span title="Код">📄</span>}
                        {app.photo3x4Url && <span title="Фото">📸</span>}
                        {app.medicalCertUrl && <span title="Мед. довідка">🏥</span>}
+                       {app.benefitsUrl && <span title="Пільги">⭐</span>}
                     </div>
                   </td>
                   <td className="px-6 py-4">

@@ -50,10 +50,13 @@ export class MaintenanceController {
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.MASTER)
   async getAllRequests(
+    @CurrentUser() user: { id: string; role: Role },
     @Query('status') status?: MaintenanceStatus,
-    @Query('dormitoryId') dormitoryId?: string
+    @Query('dormitoryId') dormitoryId?: string,
+    @Query('skip') skip = '0',
+    @Query('take') take = '10'
   ) {
-    return this.maintenanceService.getAllRequests(status, dormitoryId);
+    return this.maintenanceService.getAllRequests(status, dormitoryId, Number(skip), Number(take), user);
   }
 
   @Patch(':id')

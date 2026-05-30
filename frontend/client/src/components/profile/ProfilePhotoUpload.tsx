@@ -9,7 +9,7 @@ export default function ProfilePhotoUpload({
 }: {
   currentAvatarUrl: string | null;
 }) {
-  const [avatarUrl, setAvatarUrl] = useState(currentAvatarUrl);
+  const [avatarUrl, setAvatarUrl] = useState(currentAvatarUrl === 'undefined' ? null : currentAvatarUrl);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();

@@ -16,7 +16,12 @@ export class InventoryService {
     if (managedIds.length === 0) {
       return { room: { floor: { dormitoryId: '__none__' } } };
     }
-    return { room: { floor: { dormitoryId: { in: managedIds } } } };
+    return {
+      OR: [
+        { roomId: null },
+        { room: { floor: { dormitoryId: { in: managedIds } } } }
+      ]
+    };
   }
 
   async findAll(user?: { id: string; role: Role }) {

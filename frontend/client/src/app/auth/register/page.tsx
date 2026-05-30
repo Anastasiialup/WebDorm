@@ -76,7 +76,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4 py-20">
       {/* Background glow */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full bg-purple-600/15 blur-[120px]" />
@@ -212,7 +212,7 @@ export default function RegisterPage() {
           </button>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="text-center text-sm text-gray-500 mt-6 mb-8">
           Вже є акаунт?{' '}
           <Link href="/auth/login" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
             Увійти

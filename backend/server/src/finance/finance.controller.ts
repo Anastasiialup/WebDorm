@@ -42,7 +42,7 @@ export class FinanceController {
 
   @Get('student/:userId')
   @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.ACCOUNTANT)
+  @Roles(Role.ADMIN, Role.ACCOUNTANT, Role.WATCHMAN)
   async getAnyStudentPayments(@Param('userId') userId: string) {
     return this.financeService.getStudentPayments(userId);
   }

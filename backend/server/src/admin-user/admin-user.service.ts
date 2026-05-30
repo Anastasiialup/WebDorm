@@ -21,22 +21,38 @@ export class AdminUserService {
     query: any,
     actor?: { id: string; role: Role },
   ) {
-    const { skip = 0, take = 20, search } = query;
+    const { skip = 0, take = 20, search, dormitoryId } = query;
     const managedIds = actor
       ? await getManagedDormitoryIds(this.prisma, actor.id, actor.role)
       : null;
 
     let whereClause: any = { role: Role.STUDENT };
 
+    let dormFilterIds: string[] | null = null;
     if (managedIds !== null) {
       if (managedIds.length === 0) {
         return { data: [], total: 0, skip: Number(skip), take: Number(take) };
       }
+      dormFilterIds = managedIds;
+    }
+
+    if (dormitoryId) {
+       if (dormFilterIds) {
+         if (!dormFilterIds.includes(dormitoryId)) {
+            return { data: [], total: 0, skip: Number(skip), take: Number(take) };
+         }
+         dormFilterIds = [dormitoryId];
+       } else {
+         dormFilterIds = [dormitoryId];
+       }
+    }
+
+    if (dormFilterIds) {
       whereClause = {
         ...whereClause,
         resident: {
           room: {
-            floor: { dormitoryId: { in: managedIds } },
+            floor: { dormitoryId: { in: dormFilterIds } },
           },
         },
       };

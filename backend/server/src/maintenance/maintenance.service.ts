@@ -1,4 +1,4 @@
-﻿// Maintenance requests service
+// Maintenance requests service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MaintenancePriority, MaintenanceStatus, Role } from '@prisma/client';
@@ -71,27 +71,48 @@ export class MaintenanceService {
 
   // --- Master/Admin Methods ---
 
-  async getAllRequests(status?: MaintenanceStatus, dormitoryId?: string) {
+  async getAllRequests(status?: MaintenanceStatus, dormitoryId?: string, skip = 0, take = 10, user?: { id: string; role: Role }) {
     const where: any = {};
     if (status) where.status = status;
-    if (dormitoryId) where.dormitoryId = dormitoryId;
 
-    return this.prisma.maintenanceRequest.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        requestedBy: {
-          select: { firstName: true, lastName: true, phone: true, email: true }
-        },
-        assignedTo: {
-          select: { firstName: true, lastName: true }
-        },
-        room: {
-          select: { number: true, floor: { select: { dormitory: { select: { name: true } } } } }
-        },
-        dormitory: { select: { name: true } }
+    if (user && user.role === Role.MASTER) {
+      const managedIds = await getManagedDormitoryIds(this.prisma, user.id, user.role);
+      if (managedIds !== null) {
+        if (managedIds.length === 0) {
+          return { data: [], total: 0 };
+        }
+        if (dormitoryId && !managedIds.includes(dormitoryId)) {
+          return { data: [], total: 0 };
+        }
+        where.dormitoryId = dormitoryId ? dormitoryId : { in: managedIds };
       }
-    });
+    } else {
+      if (dormitoryId) where.dormitoryId = dormitoryId;
+    }
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.maintenanceRequest.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          requestedBy: {
+            select: { firstName: true, lastName: true, phone: true, email: true }
+          },
+          assignedTo: {
+            select: { firstName: true, lastName: true }
+          },
+          room: {
+            select: { number: true, floor: { select: { dormitory: { select: { name: true } } } } }
+          },
+          dormitory: { select: { name: true } }
+        }
+      }),
+      this.prisma.maintenanceRequest.count({ where })
+    ]);
+
+    return { data, total };
   }
 
   async updateRequest(id: string, userId: string, data: { status?: MaintenanceStatus; adminNote?: string; assignToMe?: boolean }) {

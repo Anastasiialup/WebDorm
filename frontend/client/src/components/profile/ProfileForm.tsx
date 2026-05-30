@@ -148,7 +148,7 @@ export default function ProfileForm() {
 
       {data.role && data.role !== 'STUDENT' && (
         <div className="space-y-1">
-          <label className="text-xs text-gray-500 font-semibold uppercase px-1">Про себе (Короткий опис для студентів)</label>
+          <label className="text-xs text-gray-500 font-semibold uppercase px-1">Про себе (Короткий опис)</label>
           <textarea 
             value={data.bio} 
             onChange={(e) => setData({ ...data, bio: e.target.value })}

@@ -40,7 +40,7 @@ export class AdminUserController {
   }
 
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.WATCHMAN)
   async createUser(@Body() data: any) {
     return this.adminUserService.createUser(data);
   }

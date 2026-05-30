@@ -183,7 +183,7 @@ export default function AdminCommonRoomsPage() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={openAdd} className="btn-primary">+ Додати приміщення</button>
-            <a href="/admin/rooms" className="btn-ghost">← Житлові кімнати</a>
+            <a href="/dashboard" className="btn-ghost">← Панель керування</a>
           </div>
         </div>
 

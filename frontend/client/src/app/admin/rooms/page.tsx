@@ -42,7 +42,11 @@ export default function AdminRoomsPage() {
   const [floors, setFloors] = useState<Floor[]>([]);
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(0);
+  const [dormitoryIdFilter, setDormitoryIdFilter] = useState('');
+  const [floorIdFilter, setFloorIdFilter] = useState('');
   const take = 10;
+  
+  const [dormitories, setDormitories] = useState<{id: string, name: string}[]>([]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<RoomData | null>(null);
@@ -59,8 +63,21 @@ export default function AdminRoomsPage() {
 
   useEffect(() => {
     loadRooms();
+  }, [search, statusFilter, page, dormitoryIdFilter, floorIdFilter]);
+
+  useEffect(() => {
     loadFloors();
-  }, [search, statusFilter, page]);
+    loadDormitories();
+  }, []);
+
+  async function loadDormitories() {
+    try {
+      const res = await apiFetch<any[]>('api/dormitories');
+      setDormitories(res);
+    } catch (e) {
+      console.error(e);
+    }
+  }
 
   async function loadRooms() {
     setLoading(true);
@@ -68,6 +85,8 @@ export default function AdminRoomsPage() {
       const query = new URLSearchParams();
       if (search) query.append('search', search);
       if (statusFilter) query.append('status', statusFilter);
+      if (dormitoryIdFilter) query.append('dormitoryId', dormitoryIdFilter);
+      if (floorIdFilter) query.append('floorId', floorIdFilter);
       query.append('skip', String(page * take));
       query.append('take', String(take));
       
@@ -169,25 +188,49 @@ export default function AdminRoomsPage() {
         </div>
 
         {/* Filters */}
-        <div className="card p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input 
-            type="text" 
-            placeholder="Пошук за номером..." 
-            className="input"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-          />
-          <select 
-            className="input"
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
-          >
-            <option value="">Всі статуси</option>
-            <option value="AVAILABLE">Вільна</option>
-            <option value="OCCUPIED">Зайнята</option>
-            <option value="FULL">Повна</option>
-            <option value="MAINTENANCE">Ремонт</option>
-          </select>
+        <div className="card p-4 flex flex-col gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <input 
+              type="text" 
+              placeholder="Пошук за номером..." 
+              className="input"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(0); }}
+            />
+            <select 
+              className="input"
+              value={dormitoryIdFilter}
+              onChange={(e) => { setDormitoryIdFilter(e.target.value); setPage(0); }}
+            >
+              <option value="">Всі гуртожитки</option>
+              {dormitories.map(d => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+            <select 
+              className="input"
+              value={floorIdFilter}
+              onChange={(e) => { setFloorIdFilter(e.target.value); setPage(0); }}
+            >
+              <option value="">Всі поверхи</option>
+              {floors
+                .filter(f => !dormitoryIdFilter || f.dormitory.name === dormitories.find(d => d.id === dormitoryIdFilter)?.name)
+                .map(f => (
+                <option key={f.id} value={f.id}>{f.dormitory.name} — Поверх {f.number}</option>
+              ))}
+            </select>
+            <select 
+              className="input"
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(0); }}
+            >
+              <option value="">Всі статуси</option>
+              <option value="AVAILABLE">Вільна</option>
+              <option value="OCCUPIED">Зайнята</option>
+              <option value="FULL">Повна</option>
+              <option value="MAINTENANCE">Ремонт</option>
+            </select>
+          </div>
           <div className="flex items-center justify-end text-sm text-gray-500">
             Всього кімнат: <span className="text-white font-bold ml-2">{total}</span>
           </div>

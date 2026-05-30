@@ -24,6 +24,9 @@ export default function AdminMaintenancePage() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>(''); 
   const [filterDorm, setFilterDorm] = useState<string>(''); 
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const take = 10;
   
   const [selectedRequest, setSelectedRequest] = useState<MaintenanceRequest | null>(null);
   const [noteForm, setNoteForm] = useState('');
@@ -35,7 +38,7 @@ export default function AdminMaintenancePage() {
 
   useEffect(() => {
     load();
-  }, [filterStatus, filterDorm]);
+  }, [filterStatus, filterDorm, page]);
 
   async function loadDorms() {
     try {
@@ -49,12 +52,14 @@ export default function AdminMaintenancePage() {
   async function load() {
     setLoading(true);
     try {
-      let url = `api/maintenance?t=${Date.now()}&`;
+      const skip = page * take;
+      let url = `api/maintenance?t=${Date.now()}&skip=${skip}&take=${take}&`;
       if (filterStatus) url += `status=${filterStatus}&`;
       if (filterDorm) url += `dormitoryId=${filterDorm}&`;
       
-      const data = await apiFetch<MaintenanceRequest[]>(url);
-      setRequests(data);
+      const data = await apiFetch<{data: MaintenanceRequest[], total: number}>(url);
+      setRequests(data.data || []);
+      setTotal(data.total || 0);
     } catch (e) {
       console.error(e);
     } finally {
@@ -139,11 +144,12 @@ export default function AdminMaintenancePage() {
                 <option value="OPEN">Очікують</option>
                 <option value="IN_PROGRESS">В процесі</option>
                 <option value="RESOLVED">Вирішені</option>
+                <option value="CLOSED">Закриті</option>
              </select>
              <select 
                className="input py-2" 
                value={filterDorm} 
-               onChange={e => setFilterDorm(e.target.value)}
+               onChange={e => { setFilterDorm(e.target.value); setPage(0); }}
              >
                 <option value="">Всі гуртожитки</option>
                 {dormitories.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -164,9 +170,9 @@ export default function AdminMaintenancePage() {
                   <div className="flex-1 space-y-2">
                      <div className="flex items-center gap-3 mb-2">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase ${statusColors[req.status]}`}>
-                          {req.status.replace('_', ' ')}
+                          {req.status === 'OPEN' ? 'Очікує' : req.status === 'IN_PROGRESS' ? 'В процесі' : req.status === 'RESOLVED' ? 'Вирішено' : 'Закрито'}
                         </span>
-                        <span className={`badge ${priorityColors[req.priority]}`}>Пріоритет: {req.priority}</span>
+                        <span className={`badge ${priorityColors[req.priority]}`}>Пріоритет: {req.priority === 'LOW' ? 'Низький' : req.priority === 'MEDIUM' ? 'Середній' : req.priority === 'HIGH' ? 'Високий' : 'Терміново'}</span>
                         <span className="text-xs text-gray-500 font-medium">{new Date(req.createdAt).toLocaleString()}</span>
                      </div>
                      <h3 className="text-xl font-bold text-gray-100">{req.title}</h3>
@@ -202,6 +208,15 @@ export default function AdminMaintenancePage() {
              ))
            )}
         </div>
+
+        {/* Pagination */}
+        {Math.ceil(total / take) > 1 && (
+           <div className="flex justify-center gap-2 mt-4">
+             <button disabled={page === 0} onClick={() => setPage(p => p - 1)} className="btn-ghost px-3 py-1 bg-gray-800/50">Попередня</button>
+             <span className="px-4 py-1 text-sm flex items-center text-gray-400">Сторінка {page + 1} з {Math.ceil(total / take)}</span>
+             <button disabled={page >= Math.ceil(total / take) - 1} onClick={() => setPage(p => p + 1)} className="btn-ghost px-3 py-1 bg-gray-800/50">Наступна</button>
+           </div>
+        )}
       </div>
 
       {/* Detail & Edit Modal */}

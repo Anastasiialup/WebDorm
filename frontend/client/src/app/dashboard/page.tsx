@@ -146,7 +146,7 @@ export default async function DashboardPage() {
               </>
             )}
             {user.role === 'MASTER' && (
-              <a href="/admin/maintenance" className="card-hover p-4 col-span-2">
+              <a href="/admin/maintenance" className="card-hover p-4">
                 <div className="text-2xl mb-2">🔧</div>
                 <div className="font-medium text-sm">Технічні заявки</div>
               </a>

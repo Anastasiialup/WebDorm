@@ -21,6 +21,7 @@ export default async function ProfilePage() {
     STUDENT: 'Студент',
     ACCOUNTANT: 'Бухгалтер',
     MASTER: 'Майстер',
+    WATCHMAN: 'Вахтер',
   };
 
   return (

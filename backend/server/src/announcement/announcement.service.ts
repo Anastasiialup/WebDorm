@@ -171,6 +171,9 @@ export class AnnouncementService {
     if (newlyPublished) {
       this.telegramService.broadcastAnnouncement(announcement.title, announcement.content, announcement.dormitoryId, announcement.imageUrl);
       this.emailService.broadcastAnnouncement(announcement.title, announcement.content, announcement.dormitoryId, announcement.imageUrl);
+    } else if (announcement.isPublished) {
+      this.telegramService.broadcastAnnouncement(`[ОНОВЛЕНО] ${announcement.title}`, announcement.content, announcement.dormitoryId, announcement.imageUrl);
+      this.emailService.broadcastAnnouncement(`[ОНОВЛЕНО] ${announcement.title}`, announcement.content, announcement.dormitoryId, announcement.imageUrl);
     }
 
     return announcement;
