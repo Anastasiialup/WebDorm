@@ -1,16 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MailerService } from '@nestjs-modules/mailer';
 import { PrismaService } from '../prisma/prisma.service';
-const nodemailer = require('nodemailer');
+import { Resend } from 'resend';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
+  private resend: Resend;
 
   constructor(
-    private readonly mailerService: MailerService,
     private readonly prisma: PrismaService,
-  ) {}
+  ) {
+    this.resend = new Resend(process.env.RESEND_API_KEY || 're_A1HtL9np_8DWsyLZPwTSwAuGGmJ7mLPwc');
+  }
 
   async broadcastAnnouncement(title: string, content: string, dormitoryId: string | null, imageUrl?: string | null) {
     let users;
@@ -33,11 +34,12 @@ export class EmailService {
     
     if (emails.length === 0) return;
 
-    this.logger.log(`Broadcasting email to ${emails.length} users individually...`);
+    this.logger.log(`Broadcasting email via Resend to ${emails.length} users individually...`);
 
     for (const email of emails) {
       try {
-        await this.mailerService.sendMail({
+        const { data, error } = await this.resend.emails.send({
+          from: 'WebDorm <onboarding@resend.dev>',
           to: email,
           subject: `Оновлення WebDorm: ${title}`,
           html: `
@@ -54,6 +56,10 @@ export class EmailService {
             </div>
           `,
         });
+
+        if (error) {
+          this.logger.error(`Resend API Error for ${email}:`, error);
+        }
       } catch (e) {
         this.logger.error(`Failed to send broadcast email to ${email}`, e);
       }
@@ -63,16 +69,18 @@ export class EmailService {
 
   async sendDirectEmail(toEmail: string, subject: string, htmlContent: string) {
     try {
-      const info = await this.mailerService.sendMail({
+      const { data, error } = await this.resend.emails.send({
+        from: 'WebDorm <onboarding@resend.dev>',
         to: toEmail,
         subject,
         html: htmlContent,
       });
-      this.logger.log(`Direct email sent to ${toEmail}`);
-      const testUrl = nodemailer.getTestMessageUrl(info);
-      if (testUrl) {
-        this.logger.log(`✉️ Test Email Preview URL: ${testUrl}`);
+
+      if (error) {
+        this.logger.error(`Resend API Error for ${toEmail}:`, error);
+        return;
       }
+      this.logger.log(`Direct email sent to ${toEmail} via Resend. ID: ${data?.id}`);
     } catch (e) {
       this.logger.error(`Failed to send direct email to ${toEmail}`, e);
     }
