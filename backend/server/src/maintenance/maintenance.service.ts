@@ -4,9 +4,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MaintenancePriority, MaintenanceStatus, Role } from '@prisma/client';
 import { getManagedDormitoryIds } from '../common/staff-scope.util';
 
+import { TelegramService } from '../notification/telegram.service';
+import { EmailService } from '../notification/email.service';
+
 @Injectable()
 export class MaintenanceService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private telegramService: TelegramService,
+    private emailService: EmailService
+  ) {}
 
   // --- Student Methods ---
 
@@ -29,7 +36,7 @@ export class MaintenanceService {
 
     const dormitoryId = user?.resident?.room?.floor?.dormitoryId || null;
 
-    return this.prisma.maintenanceRequest.create({
+    const req = await this.prisma.maintenanceRequest.create({
       data: {
         title: data.title,
         description: data.description,
@@ -40,6 +47,30 @@ export class MaintenanceService {
         status: MaintenanceStatus.OPEN,
       }
     });
+
+    // Notify masters of this dormitory
+    if (dormitoryId) {
+      const masters = await this.prisma.user.findMany({
+        where: {
+          role: Role.MASTER,
+          managedDormitories: { some: { id: dormitoryId } },
+        },
+      });
+
+      const message = `🛠 Нова технічна заявка: ${data.title}\nПріоритет: ${data.priority}\nОпис: ${data.description}`;
+      const emailHtml = `<h2>🛠 Нова технічна заявка: ${data.title}</h2><p><strong>Пріоритет:</strong> ${data.priority}</p><p>${data.description}</p>`;
+
+      for (const master of masters) {
+        if (master.notifyViaTelegram && master.telegramChatId) {
+          this.telegramService.sendMessage(master.telegramChatId, message);
+        }
+        if (master.notifyViaEmail && master.email) {
+          this.emailService.sendDirectEmail(master.email, `Нова заявка: ${data.title}`, emailHtml);
+        }
+      }
+    }
+
+    return req;
   }
 
   async getMyRequests(userId: string) {

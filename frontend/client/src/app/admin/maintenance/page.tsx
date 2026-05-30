@@ -21,6 +21,7 @@ interface MaintenanceRequest {
 export default function AdminMaintenancePage() {
   const [requests, setRequests] = useState<MaintenanceRequest[]>([]);
   const [dormitories, setDormitories] = useState<{id: string, name: string}[]>([]);
+  const [preferences, setPreferences] = useState({ notifyViaTelegram: false, notifyViaEmail: false });
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>(''); 
   const [filterDorm, setFilterDorm] = useState<string>(''); 
@@ -34,11 +35,38 @@ export default function AdminMaintenancePage() {
 
   useEffect(() => {
     loadDorms();
+    loadPreferences();
   }, []);
 
   useEffect(() => {
     load();
   }, [filterStatus, filterDorm, page]);
+
+  async function loadPreferences() {
+    try {
+      const me = await apiFetch<any>('api/auth/me');
+      setPreferences({
+        notifyViaTelegram: me.notifyViaTelegram || false,
+        notifyViaEmail: me.notifyViaEmail || false,
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function togglePreference(field: 'notifyViaTelegram' | 'notifyViaEmail') {
+    const newValue = !preferences[field];
+    try {
+      await apiFetch('api/notifications/preferences', {
+        method: 'PATCH',
+        body: { [field]: newValue },
+      });
+      setPreferences(prev => ({ ...prev, [field]: newValue }));
+      toast.success('Налаштування збережено');
+    } catch (e) {
+      toast.error('Помилка збереження налаштувань');
+    }
+  }
 
   async function loadDorms() {
     try {
@@ -129,11 +157,26 @@ export default function AdminMaintenancePage() {
   return (
     <div className="min-h-screen bg-gray-950 p-8">
       <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold gradient-text">Технічні заявки</h1>
             <p className="text-gray-400">Керування запитами на ремонт від студентів</p>
           </div>
+          <div className="flex flex-col items-end gap-2 bg-gray-900/50 p-3 rounded-xl border border-gray-800">
+             <span className="text-xs text-gray-400 font-bold uppercase tracking-wider">Отримувати сповіщення</span>
+             <div className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input type="checkbox" checked={preferences.notifyViaEmail} onChange={() => togglePreference('notifyViaEmail')} className="w-4 h-4 rounded border-gray-700 bg-gray-800 text-indigo-500 focus:ring-indigo-500/20" />
+                  <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">📧 Email</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input type="checkbox" checked={preferences.notifyViaTelegram} onChange={() => togglePreference('notifyViaTelegram')} className="w-4 h-4 rounded border-gray-700 bg-gray-800 text-indigo-500 focus:ring-indigo-500/20" />
+                  <span className="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">✈️ Telegram</span>
+                </label>
+             </div>
+          </div>
+        </div>
+        <div className="flex items-center justify-end">
           <div className="flex gap-4">
              <select 
                className="input py-2" 

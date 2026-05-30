@@ -282,7 +282,7 @@ export function AreaChart({ data, title, color = "#10b981" }: AreaChartProps) {
     : "";
 
   return (
-    <div className="flex flex-col p-6 bg-gray-900/50 rounded-xl border border-gray-800 min-h-64 justify-between col-span-1 md:col-span-2">
+    <div className="flex flex-col p-6 bg-gray-900/50 rounded-xl border border-gray-800 min-h-64 justify-between">
       {title && <h3 className="text-gray-200 font-medium mb-4 text-center">{title}</h3>}
       <div className="relative w-full">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">

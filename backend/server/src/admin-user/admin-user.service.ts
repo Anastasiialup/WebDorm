@@ -51,11 +51,17 @@ export class AdminUserService {
     if (dormFilterIds) {
       whereClause = {
         ...whereClause,
-        resident: {
-          room: {
-            floor: { dormitoryId: { in: dormFilterIds } },
+        OR: [
+          {
+            resident: {
+              room: {
+                floor: { dormitoryId: { in: dormFilterIds } },
+              },
+            },
           },
-        },
+          { resident: null },
+          { resident: { roomId: null } }
+        ],
       };
     }
 
