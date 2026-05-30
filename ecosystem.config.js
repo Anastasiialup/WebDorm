@@ -16,6 +16,8 @@ module.exports = {
       cwd: '/app/frontend',
       env: {
         PORT: process.env.PORT || 3001,
+        HOSTNAME: '0.0.0.0',
+        AUTH_TRUST_HOST: 'true',
         NEXT_PUBLIC_API_ENDPOINT: '/api/backend/',
         BACKEND_URL: 'http://localhost:3000/',
       },
