@@ -62,7 +62,7 @@ export class MaintenanceService {
 
       for (const master of masters) {
         if (master.notifyViaTelegram && master.telegramChatId) {
-          this.telegramService.sendMessage(master.telegramChatId, message);
+          this.telegramService.sendDirectMessage(master.telegramChatId, message);
         }
         if (master.notifyViaEmail && master.email) {
           this.emailService.sendDirectEmail(master.email, `Нова заявка: ${data.title}`, emailHtml);
