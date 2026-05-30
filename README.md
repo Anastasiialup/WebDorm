@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://ik.imagekit.io/l8unwodoa/logo-placeholder.png" alt="WebDorm Logo" width="150" />
+  <img src="./assets/1.png" alt="WebDorm Logo" width="150" />
   <h1>🏢 WebDorm</h1>
   <p><strong>Сучасна, безпечна та комплексна система управління студентськими гуртожитками</strong></p>
 
