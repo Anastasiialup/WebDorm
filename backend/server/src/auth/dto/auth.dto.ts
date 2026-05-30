@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RegisterDto {
@@ -18,7 +18,10 @@ export class RegisterDto {
 
   @ApiProperty({ example: 'StrongPassword123!' })
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: 'Пароль повинен містити щонайменше 8 символів' })
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/, { 
+    message: 'Пароль повинен містити велику та малу літеру, а також цифру' 
+  })
   password: string;
 }
 

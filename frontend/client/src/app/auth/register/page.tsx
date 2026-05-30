@@ -35,6 +35,11 @@ export default function RegisterPage() {
       setError('Пароль має бути не менше 8 символів');
       return;
     }
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/;
+    if (!passwordRegex.test(form.password)) {
+      setError('Пароль повинен містити велику та малу літеру, а також цифру');
+      return;
+    }
 
     setLoading(true);
 
