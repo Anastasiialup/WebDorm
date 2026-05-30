@@ -121,7 +121,7 @@ export default function AdminApplicationsPage() {
                        {app.idCodeUrl && <span title="Код">📄</span>}
                        {app.photo3x4Url && <span title="Фото">📸</span>}
                        {app.medicalCertUrl && <span title="Мед. довідка">🏥</span>}
-                       {app.benefitsUrl && <span title="Пільги">⭐</span>}
+                       {app.benefitCertUrl && <span title="Пільги">⭐</span>}
                     </div>
                   </td>
                   <td className="px-6 py-4">
