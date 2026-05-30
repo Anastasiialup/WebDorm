@@ -2,8 +2,8 @@ module.exports = {
   apps: [
     {
       name: 'backend',
-      script: 'npm',
-      args: 'run start:prod',
+      script: '/bin/sh',
+      args: '-c "node $(find /app/backend/dist -name main.js | head -n 1)"',
       cwd: '/app/backend',
       env: {
         PORT: 3000,
