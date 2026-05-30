@@ -2,6 +2,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MaintenancePriority, MaintenanceStatus, Role } from '@prisma/client';
+import { getManagedDormitoryIds } from '../common/staff-scope.util';
 
 @Injectable()
 export class MaintenanceService {
