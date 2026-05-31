@@ -300,30 +300,30 @@ export default function StudentPaymentsPage() {
             </p>
             <div className="grid grid-cols-2 gap-3 pt-2">
               <button
-                onClick={() => handleAdvanceCheckout(6)}
+                onClick={() => handleAdvanceCheckout(3)}
                 disabled={loadingAdvance !== null || checkingOut !== null}
                 className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold py-3 px-4 rounded-xl text-center shadow-lg transition-all text-xs flex flex-col items-center justify-center gap-1.5 cursor-pointer"
               >
-                {loadingAdvance === 6 ? (
+                {loadingAdvance === 3 ? (
                   <span>Завантаження...</span>
                 ) : (
                   <>
                     <span>📅 Семестр</span>
-                    <span className="font-bold text-[10px] opacity-90">(6 місяців)</span>
+                    <span className="font-bold text-[10px] opacity-90">(3 місяці)</span>
                   </>
                 )}
               </button>
               <button
-                onClick={() => handleAdvanceCheckout(12)}
+                onClick={() => handleAdvanceCheckout(9)}
                 disabled={loadingAdvance !== null || checkingOut !== null}
                 className="bg-indigo-650 hover:bg-indigo-750 border border-indigo-500/20 disabled:opacity-50 text-white font-semibold py-3 px-4 rounded-xl text-center shadow-lg transition-all text-xs flex flex-col items-center justify-center gap-1.5 cursor-pointer"
               >
-                {loadingAdvance === 12 ? (
+                {loadingAdvance === 9 ? (
                   <span>Завантаження...</span>
                 ) : (
                   <>
-                    <span>👑 Цілий рік</span>
-                    <span className="font-bold text-[10px] opacity-90">(12 місяців)</span>
+                    <span>👑 Навчальний рік</span>
+                    <span className="font-bold text-[10px] opacity-90">(9 місяців)</span>
                   </>
                 )}
               </button>

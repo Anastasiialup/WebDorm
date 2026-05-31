@@ -80,14 +80,19 @@ export default function ApplicationsPage() {
         )}
 
         {/* Template Section */}
-        <div className="card p-6 flex items-center justify-between bg-indigo-600/10 border-indigo-500/30">
-          <div>
+        <div className="card p-6 flex flex-col sm:flex-row items-center justify-between bg-indigo-600/10 border-indigo-500/30 gap-4">
+          <div className="text-center sm:text-left">
             <h3 className="font-bold text-gray-100">Бланк заяви</h3>
             <p className="text-sm text-gray-400">Завантажте, заповніть та відскануйте</p>
           </div>
-          <a href="/assets/request.pdf" download className="btn-primary">
-            📥 Завантажити PDF
-          </a>
+          <div className="flex gap-3">
+            <a href="/assets/request.docx" download className="btn-secondary bg-gray-800 text-gray-200 border border-gray-700 hover:bg-gray-700">
+              📥 Word (DOCX)
+            </a>
+            <a href="/assets/request.pdf" download className="btn-primary">
+              📥 PDF
+            </a>
+          </div>
         </div>
 
         {/* Instructions */}
