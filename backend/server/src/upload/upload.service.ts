@@ -184,10 +184,9 @@ export class UploadService {
     }
 
     try {
-      const path = endpoint ? url.replace(endpoint, '') : new URL(url).pathname;
-      const cleanPath = path.split('?')[0];
+      const src = url.split('?')[0];
       return this.imagekit.url({
-        path: cleanPath,
+        src: src,
         signed: true,
         expireSeconds: 3600,
       });
