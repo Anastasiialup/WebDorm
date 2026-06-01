@@ -272,6 +272,12 @@ export class AdminUserService {
                 ? new Date(checkInDate)
                 : null
               : undefined,
+          checkOutDate:
+            data.checkOutDate !== undefined
+              ? data.checkOutDate
+                ? new Date(data.checkOutDate)
+                : null
+              : undefined,
         },
       });
     }
@@ -288,6 +294,7 @@ export class AdminUserService {
     roomId: string | null,
     actor?: { id: string; role: Role },
     checkInDateStr?: string,
+    checkOutDateStr?: string,
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -323,6 +330,7 @@ export class AdminUserService {
     }
 
     const checkInDate = checkInDateStr ? new Date(checkInDateStr) : new Date();
+    const checkOutDate = checkOutDateStr ? new Date(checkOutDateStr) : undefined;
 
     if (!roomId) {
       if (user.resident) {
@@ -356,7 +364,7 @@ export class AdminUserService {
       }
       resident = await this.prisma.resident.update({
         where: { id: user.resident.id },
-        data: { roomId, checkInDate },
+        data: { roomId, checkInDate, ...(checkOutDate !== undefined && { checkOutDate }) },
       });
     } else {
       isNewCheckIn = true;
@@ -366,6 +374,7 @@ export class AdminUserService {
           roomId,
           isActive: true,
           checkInDate,
+          ...(checkOutDate !== undefined && { checkOutDate }),
         },
       });
     }

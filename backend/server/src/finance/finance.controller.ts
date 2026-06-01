@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   Res,
+  Delete,
 } from '@nestjs/common';
 import { FinanceService } from './finance.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -154,5 +155,11 @@ export class FinanceController {
   ) {
     await this.financeService.verifyCheckoutSession(sessionId, chargeId);
     return res.redirect(`${process.env.FRONTEND_URL || 'http://localhost:3001'}/dashboard/payments?success=true`);
+  }
+
+  @Delete('charges/:id')
+  @Roles(Role.ACCOUNTANT, Role.ADMIN)
+  async deleteCharge(@Param('id') chargeId: string) {
+    return this.financeService.deleteCharge(chargeId);
   }
 }

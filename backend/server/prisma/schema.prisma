@@ -336,6 +336,7 @@ model Application {
   adminNote   String?
   requestedAt DateTime          @default(now())
   reviewedAt  DateTime?
+  type        String            @default("SETTLEMENT") // SETTLEMENT or EVICTION
   startDate   DateTime?
   endDate     DateTime?
 

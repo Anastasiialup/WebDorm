@@ -22,6 +22,7 @@ interface Application {
   medicalCertUrl?: string;
   benefitCertUrl?: string;
   adminNote?: string;
+  type?: 'SETTLEMENT' | 'EVICTION';
 }
 
 const statusLabels: Record<string, string> = {
@@ -98,6 +99,7 @@ export default function AdminApplicationsPage() {
             <thead>
               <tr>
                 <th>Студент</th>
+                <th>Тип</th>
                 <th>Дата подачі</th>
                 <th>Документи</th>
                 <th>Статус</th>
@@ -112,16 +114,27 @@ export default function AdminApplicationsPage() {
                     <div className="text-xs text-gray-500">{app.user.email}</div>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-300">
+                    {app.type === 'EVICTION' ? (
+                      <span className="badge badge-yellow">Виселення</span>
+                    ) : (
+                      <span className="badge badge-green">Поселення</span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-300">
                     {new Date(app.requestedAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex gap-2">
                        {app.applicationDocUrl && <span title="Підписана заява (.p7s)">✍️</span>}
-                       {app.passportUrl && <span title="Паспорт">🛂</span>}
-                       {app.idCodeUrl && <span title="Код">📄</span>}
-                       {app.photo3x4Url && <span title="Фото">📸</span>}
-                       {app.medicalCertUrl && <span title="Мед. довідка">🏥</span>}
-                       {app.benefitCertUrl && <span title="Пільги">⭐</span>}
+                       {app.type === 'SETTLEMENT' && (
+                         <>
+                           {app.passportUrl && <span title="Паспорт">🛂</span>}
+                           {app.idCodeUrl && <span title="Код">📄</span>}
+                           {app.photo3x4Url && <span title="Фото">📸</span>}
+                           {app.medicalCertUrl && <span title="Мед. довідка">🏥</span>}
+                           {app.benefitCertUrl && <span title="Пільги">⭐</span>}
+                         </>
+                       )}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -225,7 +238,7 @@ export default function AdminApplicationsPage() {
                    onClick={() => updateStatus(selectedApp.id, 'APPROVED')}
                    className="btn-primary flex-1 bg-green-600 border-green-500"
                  >
-                   Схвалити поселення
+                   Схвалити заяву
                  </button>
               </div>
            </div>

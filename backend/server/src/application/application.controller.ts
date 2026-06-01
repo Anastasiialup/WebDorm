@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { ApplicationService } from './application.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -27,8 +28,11 @@ export class ApplicationController {
   constructor(private readonly applicationService: ApplicationService) {}
 
   @Get('my')
-  async getMy(@CurrentUser('id') userId: string) {
-    return this.applicationService.getMyApplication(userId);
+  async getMy(
+    @CurrentUser('id') userId: string,
+    @Query('type') type?: string,
+  ) {
+    return this.applicationService.getMyApplication(userId, type);
   }
 
   @Post('submit')

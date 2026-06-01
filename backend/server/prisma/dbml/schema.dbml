@@ -1,0 +1,471 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table users {
+  id String [pk]
+  email String [unique, not null]
+  name String
+  firstName String
+  lastName String
+  patronymic String
+  phone String
+  bio String
+  avatarUrl String
+  passwordHash String
+  role Role [not null, default: 'STUDENT']
+  isActive Boolean [not null, default: true]
+  emailVerified DateTime
+  address String
+  telegramChatId String [unique]
+  telegramLinkToken String [unique]
+  notifyViaTelegram Boolean [not null, default: false]
+  notifyViaEmail Boolean [not null, default: false]
+  hasTuitionDebt Boolean [not null, default: false]
+  tuitionDebtMessage String
+  googleId String [unique]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  resident residents
+  applications applications [not null]
+  announcements announcements [not null]
+  maintenanceRequests maintenance_requests [not null]
+  assignedRequests maintenance_requests [not null]
+  bookings bookings [not null]
+  payments payments [not null]
+  accounts accounts [not null]
+  sessions sessions [not null]
+  pollVotes poll_votes [not null]
+  managedDormitories dormitories [not null]
+}
+
+Table accounts {
+  id String [pk]
+  userId String [not null]
+  type String [not null]
+  provider String [not null]
+  providerAccountId String [not null]
+  refresh_token String
+  access_token String
+  expires_at Int
+  token_type String
+  scope String
+  id_token String
+  session_state String
+  user users [not null]
+
+  indexes {
+    (provider, providerAccountId) [unique]
+  }
+}
+
+Table sessions {
+  id String [pk]
+  sessionToken String [unique, not null]
+  userId String [not null]
+  expires DateTime [not null]
+  user users [not null]
+}
+
+Table verification_tokens {
+  identifier String [not null]
+  token String [unique, not null]
+  expires DateTime [not null]
+
+  indexes {
+    (identifier, token) [unique]
+  }
+}
+
+Table dormitories {
+  id String [pk]
+  name String [not null]
+  address String [not null]
+  description String
+  type String
+  totalFloors Int [not null]
+  roomsPerBlock Int
+  blocksPerFloor Int
+  hasElevator Boolean [not null, default: false]
+  hasDisabledAmenities Boolean [not null, default: false]
+  photoUrl String
+  summerPriceIncrease Float [not null, default: 0]
+  planDocumentUrl String
+  planPhotos String[] [not null]
+  hasShelter Boolean [not null, default: false]
+  shelterLocation String
+  shelterMapUrl String
+  hasFirstAidStation Boolean [not null, default: false]
+  firstAidStationLocation String
+  phone String
+  email String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  floors floors [not null]
+  commonRooms common_rooms [not null]
+  announcements announcements [not null]
+  maintenanceRequests maintenance_requests [not null]
+  staff users [not null]
+}
+
+Table floors {
+  id String [pk]
+  number Int [not null]
+  description String
+  staffRoomsCount Int [not null, default: 0]
+  restroomsCount Int [not null, default: 0]
+  showersCount Int [not null, default: 0]
+  kitchensCount Int [not null, default: 0]
+  otherRoomsInfo String
+  fireExtinguisherLocation String
+  dormitoryId String [not null]
+  dormitory dormitories [not null]
+  rooms rooms [not null]
+
+  indexes {
+    (dormitoryId, number) [unique]
+  }
+}
+
+Table rooms {
+  id String [pk]
+  number String [not null]
+  floorId String [not null]
+  capacity Int [not null, default: 2]
+  status RoomStatus [not null, default: 'AVAILABLE']
+  isFurnished Boolean [not null, default: false]
+  area Float
+  monthlyRate Float [not null, default: 0]
+  description String
+  photoUrl String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  floor floors [not null]
+  residents residents [not null]
+  applications applications [not null]
+  maintenanceRequests maintenance_requests [not null]
+  inventory inventory [not null]
+
+  indexes {
+    (floorId, number) [unique]
+  }
+}
+
+Table common_rooms {
+  id String [pk]
+  name String [not null]
+  description String
+  capacity Int [not null]
+  dormitoryId String
+  photoUrl String
+  isActive Boolean [not null, default: true]
+  openTime String
+  closeTime String
+  availableDays String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  dormitory dormitories
+  bookings bookings [not null]
+}
+
+Table residents {
+  id String [pk]
+  userId String [unique, not null]
+  roomId String
+  studentId String [unique]
+  faculty String
+  year Int
+  checkInDate DateTime
+  checkOutDate DateTime
+  hasBenefits Boolean [not null, default: false]
+  paidUntil DateTime
+  isActive Boolean [not null, default: true]
+  emergencyContact String
+  notes String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+  room rooms
+  charges charges [not null]
+}
+
+Table applications {
+  id String [pk]
+  userId String [not null]
+  roomId String
+  status ApplicationStatus [not null, default: 'PENDING']
+  message String
+  adminNote String
+  requestedAt DateTime [default: `now()`, not null]
+  reviewedAt DateTime
+  startDate DateTime
+  endDate DateTime
+  applicationDocUrl String
+  passportUrl String
+  idCodeUrl String
+  photo3x4Url String
+  medicalCertUrl String
+  benefitCertUrl String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+  room rooms
+}
+
+Table charges {
+  id String [pk]
+  residentId String [not null]
+  type PaymentType [not null]
+  amount Float [not null]
+  description String
+  dueDate DateTime [not null]
+  period String
+  isPaid Boolean [not null, default: false]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  resident residents [not null]
+  payment payments
+}
+
+Table payments {
+  id String [pk]
+  userId String [not null]
+  chargeId String [unique]
+  amount Float [not null]
+  status PaymentStatus [not null, default: 'PENDING']
+  type PaymentType [not null]
+  description String
+  paidAt DateTime
+  receiptUrl String
+  stripeId String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+  charge charges
+}
+
+Table maintenance_requests {
+  id String [pk]
+  title String [not null]
+  description String [not null]
+  roomId String
+  requestedById String [not null]
+  assignedToId String
+  status MaintenanceStatus [not null, default: 'OPEN']
+  priority MaintenancePriority [not null, default: 'MEDIUM']
+  photoUrl String
+  resolvedAt DateTime
+  adminNote String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  room rooms
+  dormitoryId String
+  dormitory dormitories
+  requestedBy users [not null]
+  assignedTo users
+}
+
+Table bookings {
+  id String [pk]
+  userId String [not null]
+  commonRoomId String [not null]
+  status BookingStatus [not null, default: 'PENDING']
+  startTime DateTime [not null]
+  endTime DateTime [not null]
+  purpose String
+  attendees Int
+  adminNote String
+  reviewedAt DateTime
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user users [not null]
+  commonRoom common_rooms [not null]
+}
+
+Table announcements {
+  id String [pk]
+  title String [not null]
+  content String [not null]
+  category AnnouncementCategory [not null, default: 'GENERAL']
+  type String [not null, default: 'POST']
+  metadata Json
+  authorId String [not null]
+  isPublished Boolean [not null, default: false]
+  publishedAt DateTime
+  expiresAt DateTime
+  isPinned Boolean [not null, default: false]
+  imageUrl String
+  dormitoryId String
+  dormitory dormitories
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  author users [not null]
+  votes poll_votes [not null]
+}
+
+Table poll_votes {
+  id String [pk]
+  userId String [not null]
+  announcementId String [not null]
+  optionIndex Int [not null]
+  createdAt DateTime [default: `now()`, not null]
+  user users [not null]
+  announcement announcements [not null]
+
+  indexes {
+    (userId, announcementId) [unique]
+  }
+}
+
+Table inventory {
+  id String [pk]
+  name String [not null]
+  description String
+  category InventoryCategory [not null]
+  status InventoryStatus [not null, default: 'AVAILABLE']
+  roomId String
+  serialNumber String [unique]
+  purchaseDate DateTime
+  purchasePrice Float
+  photoUrl String
+  notes String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  room rooms
+}
+
+Table StaffDormitories {
+  manageddormitoriesId String [ref: > dormitories.id]
+  staffId String [ref: > users.id]
+}
+
+Enum Role {
+  GUEST
+  STUDENT
+  ADMIN
+  ACCOUNTANT
+  MASTER
+  WATCHMAN
+}
+
+Enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+Enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  RESERVED
+}
+
+Enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+Enum PaymentType {
+  RENT
+  UTILITY
+  FINE
+  DEPOSIT
+  OTHER
+}
+
+Enum MaintenanceStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+Enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+Enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+Enum AnnouncementCategory {
+  GENERAL
+  MAINTENANCE
+  PAYMENT
+  EVENT
+  EMERGENCY
+  RULES
+}
+
+Enum InventoryCategory {
+  FURNITURE
+  ELECTRONICS
+  APPLIANCE
+  BEDDING
+  CLEANING
+  OTHER
+}
+
+Enum InventoryStatus {
+  AVAILABLE
+  IN_USE
+  UNDER_REPAIR
+  DECOMMISSIONED
+}
+
+Ref: accounts.userId > users.id [delete: Cascade]
+
+Ref: sessions.userId > users.id [delete: Cascade]
+
+Ref: floors.dormitoryId > dormitories.id [delete: Cascade]
+
+Ref: rooms.floorId > floors.id [delete: Cascade]
+
+Ref: common_rooms.dormitoryId > dormitories.id
+
+Ref: residents.userId - users.id [delete: Cascade]
+
+Ref: residents.roomId > rooms.id
+
+Ref: applications.userId > users.id [delete: Cascade]
+
+Ref: applications.roomId > rooms.id
+
+Ref: charges.residentId > residents.id [delete: Cascade]
+
+Ref: payments.userId > users.id
+
+Ref: payments.chargeId - charges.id
+
+Ref: maintenance_requests.roomId > rooms.id
+
+Ref: maintenance_requests.dormitoryId > dormitories.id
+
+Ref: maintenance_requests.requestedById > users.id
+
+Ref: maintenance_requests.assignedToId > users.id
+
+Ref: bookings.userId > users.id [delete: Cascade]
+
+Ref: bookings.commonRoomId > common_rooms.id [delete: Cascade]
+
+Ref: announcements.dormitoryId > dormitories.id
+
+Ref: announcements.authorId > users.id
+
+Ref: poll_votes.userId > users.id
+
+Ref: poll_votes.announcementId > announcements.id [delete: Cascade]
+
+Ref: inventory.roomId > rooms.id

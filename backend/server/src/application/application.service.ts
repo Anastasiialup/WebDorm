@@ -1,4 +1,4 @@
-﻿// Student housing applications service
+// Student housing applications service
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApplicationStatus } from '@prisma/client';
@@ -7,9 +7,9 @@ import { ApplicationStatus } from '@prisma/client';
 export class ApplicationService {
   constructor(private prisma: PrismaService) {}
 
-  async getMyApplication(userId: string) {
+  async getMyApplication(userId: string, type: string = 'SETTLEMENT') {
     return this.prisma.application.findFirst({
-      where: { userId },
+      where: { userId, type },
       orderBy: { createdAt: 'desc' },
       include: {
         user: {
@@ -24,6 +24,7 @@ export class ApplicationService {
   }
 
   async submitApplication(userId: string, data: {
+    type?: string;
     applicationDocUrl?: string;
     passportUrl?: string;
     idCodeUrl?: string;
@@ -31,9 +32,10 @@ export class ApplicationService {
     medicalCertUrl?: string;
     benefitCertUrl?: string;
   }) {
-    // Check if an application already exists
+    const appType = data.type || 'SETTLEMENT';
+    // Check if an application of this type already exists and is pending
     const existing = await this.prisma.application.findFirst({
-      where: { userId, status: 'PENDING' },
+      where: { userId, status: 'PENDING', type: appType },
     });
 
     if (existing) {
@@ -42,6 +44,7 @@ export class ApplicationService {
         data: {
           ...data,
           status: 'PENDING',
+          type: appType,
         },
       });
     }
@@ -51,6 +54,7 @@ export class ApplicationService {
         userId,
         ...data,
         status: 'PENDING',
+        type: appType,
       },
     });
   }

@@ -17,6 +17,7 @@ interface ResidentData {
   isActive: boolean;
   checkInDate: string | null;
   paidUntil: string | null;
+  checkOutDate: string | null;
   hasBenefits: boolean;
 }
 
@@ -62,6 +63,7 @@ export default function AdminResidentsPage() {
   const [rooms, setRooms] = useState<any[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string>('');
   const [customCheckInDate, setCustomCheckInDate] = useState(new Date().toISOString().substring(0, 10));
+  const [customCheckOutDate, setCustomCheckOutDate] = useState('');
 
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [historyResident, setHistoryResident] = useState<ResidentData | null>(null);
@@ -197,7 +199,8 @@ export default function AdminResidentsPage() {
         method: 'POST',
         body: { 
           roomId: selectedRoomId || null,
-          checkInDate: selectedRoomId ? customCheckInDate : undefined
+          checkInDate: selectedRoomId ? customCheckInDate : undefined,
+          checkOutDate: customCheckOutDate || undefined
         },
       });
       setIsMoveModalOpen(false);
@@ -260,6 +263,7 @@ export default function AdminResidentsPage() {
                       <th>Email / Телефон</th>
                       <th>Кімната</th>
                       <th>Дата заселення</th>
+                      <th>Дата виселення</th>
                       <th>Пільги / Оплачено до</th>
                       <th>Оплата</th>
                       <th>Заява</th>
@@ -310,6 +314,20 @@ export default function AdminResidentsPage() {
                               />
                             ) : r.checkInDate ? (
                               <span className="text-xs text-gray-300">{new Date(r.checkInDate).toLocaleDateString('uk-UA')}</span>
+                            ) : (
+                              <span className="text-xs text-gray-500">—</span>
+                            )}
+                         </td>
+                         <td>
+                            {editingId === r.id ? (
+                              <input 
+                                type="date"
+                                className="input py-1 text-xs" 
+                                value={editForm.checkOutDate ? editForm.checkOutDate.substring(0, 10) : (r.checkOutDate ? r.checkOutDate.substring(0, 10) : '')} 
+                                onChange={e => setEditForm({...editForm, checkOutDate: e.target.value})} 
+                              />
+                            ) : r.checkOutDate ? (
+                              <span className="text-xs text-gray-300">{new Date(r.checkOutDate).toLocaleDateString('uk-UA')}</span>
                             ) : (
                               <span className="text-xs text-gray-500">—</span>
                             )}
@@ -367,7 +385,8 @@ export default function AdminResidentsPage() {
                                    disabled={r.applicationStatus !== 'APPROVED'}
                                    onClick={() => {
                                      setSelectedResident(r);
-                                     setCustomCheckInDate(new Date().toISOString().substring(0, 10));
+                                     setCustomCheckInDate(r.checkInDate ? r.checkInDate.substring(0, 10) : new Date().toISOString().substring(0, 10));
+                                     setCustomCheckOutDate(r.checkOutDate ? r.checkOutDate.substring(0, 10) : '');
                                      setIsMoveModalOpen(true);
                                    }} 
                                    className={`text-xs font-bold transition-colors ${
@@ -450,27 +469,48 @@ export default function AdminResidentsPage() {
                  
                  {selectedRoomId && (
                     <>
-                      <div className="space-y-1">
-                         <label className="text-xs font-bold text-gray-500 uppercase px-1">Дата заселення</label>
-                         <input 
-                           type="date"
-                           className="input text-gray-300 bg-gray-900 border-gray-800"
-                           value={customCheckInDate}
-                           onChange={(e) => setCustomCheckInDate(e.target.value)}
-                         />
-                      </div>
-                      <div className="p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl">
-                         <div className="flex items-center gap-3">
-                            <div className="text-xl">ℹ️</div>
-                            <div className="text-xs text-gray-300">
-                               Кімната розрахована на {rooms.find(r => r.id === selectedRoomId)?.capacity} мешканців. 
-                               Поточна заповненість: {rooms.find(r => r.id === selectedRoomId)?.occupancy}
-                            </div>
-                         </div>
-                      </div>
-                    </>
-                 )}
-              </div>
+                       <div className="space-y-1">
+                          <label className="text-xs font-bold text-gray-500 uppercase px-1">Дата заселення</label>
+                          <input 
+                            type="date"
+                            className="input text-gray-300 bg-gray-900 border-gray-800"
+                            value={customCheckInDate}
+                            onChange={(e) => setCustomCheckInDate(e.target.value)}
+                          />
+                       </div>
+                       <div className="space-y-1 mt-4">
+                          <label className="text-xs font-bold text-gray-500 uppercase px-1">Дата виселення (необов'язково)</label>
+                          <input 
+                            type="date"
+                            className="input text-gray-300 bg-gray-900 border-gray-800"
+                            value={customCheckOutDate}
+                            onChange={(e) => setCustomCheckOutDate(e.target.value)}
+                          />
+                       </div>
+                       <div className="p-4 bg-indigo-500/5 border border-indigo-500/20 rounded-xl mt-4">
+                          <div className="flex items-center gap-3">
+                             <div className="text-xl">ℹ️</div>
+                             <div className="text-xs text-gray-300">
+                                Кімната розрахована на {rooms.find(r => r.id === selectedRoomId)?.capacity} мешканців. 
+                                Поточна заповненість: {rooms.find(r => r.id === selectedRoomId)?.occupancy}
+                             </div>
+                          </div>
+                       </div>
+                     </>
+                  )}
+                  
+                  {!selectedRoomId && (
+                     <div className="space-y-1 mt-4">
+                        <label className="text-xs font-bold text-gray-500 uppercase px-1">Дата виселення (необов'язково)</label>
+                        <input 
+                          type="date"
+                          className="input text-gray-300 bg-gray-900 border-gray-800"
+                          value={customCheckOutDate}
+                          onChange={(e) => setCustomCheckOutDate(e.target.value)}
+                        />
+                     </div>
+                  )}
+               </div>
 
               <div className="flex gap-4 pt-2">
                  <button 

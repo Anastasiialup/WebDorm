@@ -65,9 +65,17 @@ export class AdminUserController {
   @Roles(Role.ADMIN, Role.WATCHMAN)
   async assignRoom(
     @Param('id') id: string,
-    @Body() body: { roomId: string | null; checkInDate?: string },
-    @CurrentUser() user: { id: string; role: Role },
+    @Body('roomId') roomId: string | null,
+    @Body('checkInDate') checkInDate?: string,
+    @Body('checkOutDate') checkOutDate?: string,
+    @CurrentUser() actor?: { id: string; role: Role },
   ) {
-    return this.adminUserService.assignRoom(id, body.roomId, user, body.checkInDate);
+    return this.adminUserService.assignRoom(
+      id,
+      roomId,
+      actor,
+      checkInDate,
+      checkOutDate,
+    );
   }
 }

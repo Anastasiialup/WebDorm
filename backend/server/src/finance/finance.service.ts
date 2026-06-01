@@ -242,7 +242,64 @@ export class FinanceService {
       },
     });
 
+    // Send notifications if user has them enabled
+    const user = await this.prisma.user.findUnique({ where: { id: resident.userId } });
+    if (user) {
+      const formattedDueDate = charge.dueDate ? new Date(charge.dueDate).toLocaleDateString('uk-UA') : 'не вказано';
+      
+      if (user.notifyViaTelegram && user.telegramChatId) {
+        const tgMsg = `💳 <b>НОВИЙ РАХУНОК (Ручне нарахування)</b>\n\nПривіт, ${user.firstName || 'студент'}!\n\nДля вас сформовано новий рахунок.\nПризначення: <b>${charge.description}</b>\n\nСума: <b>${charge.amount} ₴</b>\nТермін оплати: до <b>${formattedDueDate}</b>.\n\nБудь ласка, здійсніть оплату в особистому кабінеті.`;
+        await this.telegramService.sendDirectMessage(user.telegramChatId, tgMsg);
+      }
+
+      if (user.notifyViaEmail && user.email) {
+        const emailSubject = `💳 Новий рахунок від WebDorm: ${charge.description}`;
+        const emailHtml = `
+          <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
+            <h2 style="color: #4F46E5; text-align: center;">💳 Новий рахунок від WebDorm</h2>
+            <p style="font-size: 15px; color: #333;">Вітаємо, <b>${user.firstName || ''}</b>!</p>
+            <p style="font-size: 14px; color: #555; line-height: 1.6;">Вам виставлено новий рахунок.</p>
+            <div style="background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin: 20px 0;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Призначення:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #333;">${charge.description}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Сума до сплати:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #4F46E5; font-size: 18px;">${charge.amount} ₴</td>
+                </tr>
+                <tr>
+                  <td style="padding: 5px 0; color: #666;">Сплатити до:</td>
+                  <td style="padding: 5px 0; text-align: right; font-weight: bold; color: #E11D48;">${formattedDueDate}</td>
+                </tr>
+              </table>
+            </div>
+            <p style="font-size: 14px; color: #555;">Сплатити рахунок можна онлайн в особистому кабінеті або через банківські реквізити.</p>
+          </div>
+        `;
+        await this.emailService.sendDirectEmail(user.email, emailSubject, emailHtml);
+      }
+    }
+
     return charge;
+  }
+
+  async deleteCharge(chargeId: string) {
+    const charge = await this.prisma.charge.findUnique({
+      where: { id: chargeId },
+      include: { payment: true },
+    });
+    if (!charge) throw new NotFoundException('Charge not found');
+    
+    // If it has a payment, we can delete the payment too (cascade or manually)
+    if (charge.payment) {
+      await this.prisma.payment.delete({ where: { id: charge.payment.id } });
+    }
+    
+    return this.prisma.charge.delete({
+      where: { id: chargeId },
+    });
   }
 
   async getFinanceSummary() {

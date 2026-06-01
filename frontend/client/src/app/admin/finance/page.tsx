@@ -122,6 +122,19 @@ export default function AccountantFinancePage() {
     }
   }
 
+  async function handleDeleteCharge(chargeId: string) {
+    if (!confirm('Ви впевнені, що хочете видалити цей рахунок?')) return;
+    try {
+      await apiFetch(`api/finance/charges/${chargeId}`, {
+        method: 'DELETE',
+      });
+      toast.success('Рахунок успішно видалено');
+      loadCharges();
+    } catch (e) {
+      toast.error('Не вдалося видалити рахунок');
+    }
+  }
+
   async function handleCreateCharge(e: React.FormEvent) {
     e.preventDefault();
     if (!formData.residentId) {
@@ -377,7 +390,7 @@ export default function AccountantFinancePage() {
                           <span className="badge badge-yellow">Очікує оплати</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-6 py-4 text-right flex gap-2 justify-end">
                         <button
                           onClick={() => handleTogglePaid(c.id, c.isPaid)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition-all duration-300 ${
@@ -387,6 +400,12 @@ export default function AccountantFinancePage() {
                           }`}
                         >
                           {c.isPaid ? '❌ Відмінити' : '✓ Оплачено'}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteCharge(c.id)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition-all duration-300 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30"
+                        >
+                          🗑 Видалити
                         </button>
                       </td>
                     </tr>
