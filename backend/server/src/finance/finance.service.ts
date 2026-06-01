@@ -412,7 +412,11 @@ export class FinanceService {
             room: {
               select: {
                 number: true,
-                dormitory: { select: { name: true } },
+                floor: {
+                  select: {
+                    dormitory: { select: { name: true } },
+                  }
+                },
               },
             },
           },
@@ -431,7 +435,7 @@ export class FinanceService {
       year: u.resident?.year || 0,
       room: u.resident?.room ? {
         number: u.resident.room.number,
-        dormitory: u.resident.room.dormitory.name,
+        dormitory: u.resident.room.floor.dormitory.name,
       } : null,
     }));
   }
