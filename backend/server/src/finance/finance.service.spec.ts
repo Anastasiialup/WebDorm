@@ -41,6 +41,7 @@ describe('FinanceService', () => {
   let service: FinanceService;
 
   beforeEach(async () => {
+    process.env.STRIPE_SECRET_KEY = 'test_key';
     jest.clearAllMocks();
 
     const module: TestingModule = await Test.createTestingModule({
