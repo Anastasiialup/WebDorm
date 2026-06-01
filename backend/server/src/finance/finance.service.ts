@@ -395,6 +395,47 @@ export class FinanceService {
     return Array.from(debtorsMap.values());
   }
 
+  async getTuitionDebtors() {
+    const users = await this.prisma.user.findMany({
+      where: { hasTuitionDebt: true },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        resident: {
+          select: {
+            studentId: true,
+            faculty: true,
+            year: true,
+            room: {
+              select: {
+                number: true,
+                dormitory: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return users.map((u) => ({
+      userId: u.id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      email: u.email,
+      phone: u.phone,
+      studentId: u.resident?.studentId || 'Не вказано',
+      faculty: u.resident?.faculty || 'Не вказано',
+      year: u.resident?.year || 0,
+      room: u.resident?.room ? {
+        number: u.resident.room.number,
+        dormitory: u.resident.room.dormitory.name,
+      } : null,
+    }));
+  }
+
   async importUniversityDebts(studentEmails: string[]) {
     const updatedUsers: string[] = [];
 

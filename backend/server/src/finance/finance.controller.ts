@@ -62,6 +62,13 @@ export class FinanceController {
     return this.financeService.getDebtors();
   }
 
+  @Get('tuition-debtors')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ACCOUNTANT, Role.ADMIN)
+  async getTuitionDebtors() {
+    return this.financeService.getTuitionDebtors();
+  }
+
   @Post()
   @UseGuards(RolesGuard)
   @Roles(Role.ADMIN, Role.ACCOUNTANT)

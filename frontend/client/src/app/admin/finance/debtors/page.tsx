@@ -27,8 +27,21 @@ interface Debtor {
   }[];
 }
 
+interface TuitionDebtor {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  studentId: string;
+  faculty: string;
+  year: number;
+  room: { number: string; dormitory: string } | null;
+}
+
 export default function AccountantDebtorsPage() {
   const [debtors, setDebtors] = useState<Debtor[]>([]);
+  const [tuitionDebtors, setTuitionDebtors] = useState<TuitionDebtor[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Import states
@@ -43,8 +56,12 @@ export default function AccountantDebtorsPage() {
   async function loadDebtors() {
     setLoading(true);
     try {
-      const res = await apiFetch<Debtor[]>('api/finance/debtors');
+      const [res, tRes] = await Promise.all([
+        apiFetch<Debtor[]>('api/finance/debtors'),
+        apiFetch<TuitionDebtor[]>('api/finance/tuition-debtors')
+      ]);
       setDebtors(res);
+      setTuitionDebtors(tRes);
     } catch (e) {
       toast.error('Помилка завантаження списку боржників');
     } finally {
@@ -86,6 +103,17 @@ export default function AccountantDebtorsPage() {
       toast.error('Помилка імпорту списку з університету');
     } finally {
       setImporting(false);
+    }
+  }
+
+  async function handleClearTuitionDebt(userId: string) {
+    if (!confirm('Скасувати заборгованість за навчання для цього студента?')) return;
+    try {
+      await apiFetch(`api/finance/clear-debt/${userId}`, { method: 'POST' });
+      toast.success('Заборгованість скасовано');
+      loadDebtors();
+    } catch (e) {
+      toast.error('Помилка скасування заборгованості');
     }
   }
 
@@ -167,6 +195,50 @@ export default function AccountantDebtorsPage() {
                     <div className="flex flex-wrap gap-4 text-xs text-gray-300 font-semibold">
                       <div>📧 E-mail: <span className="text-white font-bold">{d.user.email}</span></div>
                       <div>📞 Телефон: <span className="text-white font-bold">{d.user.phone || 'не вказано'}</span></div>
+                      <div>🆔 Студентський: <span className="text-white font-bold">{d.studentId}</span></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-gray-950/95 border border-gray-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-md mt-6">
+            <div className="bg-gray-900 px-6 py-4 border-b border-gray-800 flex justify-between items-center">
+              <h3 className="text-lg font-bold text-white">🎓 Студенти із заборгованістю за навчання</h3>
+              <span className="badge badge-yellow font-bold">{tuitionDebtors.length} боржників</span>
+            </div>
+
+            {loading ? (
+              <div className="py-20 text-center text-gray-400">Завантаження боржників...</div>
+            ) : tuitionDebtors.length === 0 ? (
+              <div className="py-20 text-center text-gray-400 font-semibold">Боржників за навчання не виявлено!</div>
+            ) : (
+              <div className="divide-y divide-gray-850 bg-gray-950/50">
+                {tuitionDebtors.map((d) => (
+                  <div key={d.userId} className="p-6 hover:bg-amber-950/10 transition-colors space-y-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                      <div>
+                        <h4 className="text-lg font-bold text-white">
+                          {d.lastName} {d.firstName}
+                        </h4>
+                        <p className="text-sm text-gray-300 font-semibold">
+                          {d.room ? `${d.room.dormitory}, к. ${d.room.number}` : 'Не заселений'} · {d.faculty}, {d.year} курс
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleClearTuitionDebt(d.userId)}
+                          className="px-4 py-2 rounded-lg text-xs font-bold shadow bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white border border-emerald-500/30 transition-all duration-300"
+                        >
+                          ✅ Скасувати борг
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-4 text-xs text-gray-300 font-semibold">
+                      <div>📧 E-mail: <span className="text-white font-bold">{d.email}</span></div>
+                      <div>📞 Телефон: <span className="text-white font-bold">{d.phone || 'не вказано'}</span></div>
                       <div>🆔 Студентський: <span className="text-white font-bold">{d.studentId}</span></div>
                     </div>
                   </div>
