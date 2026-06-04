@@ -3,6 +3,16 @@ import { AdminUserService } from './admin-user.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConflictException, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { TelegramService } from '../notification/telegram.service';
+import { EmailService } from '../notification/email.service';
+
+const mockTelegramService = {
+  sendDirectMessage: jest.fn().mockResolvedValue(true),
+};
+
+const mockEmailService = {
+  sendDirectEmail: jest.fn().mockResolvedValue(true),
+};
 
 const mockPrisma = {
   user: {
@@ -54,6 +64,8 @@ describe('AdminUserService', () => {
       providers: [
         AdminUserService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: TelegramService, useValue: mockTelegramService },
+        { provide: EmailService, useValue: mockEmailService },
       ],
     }).compile();
 
