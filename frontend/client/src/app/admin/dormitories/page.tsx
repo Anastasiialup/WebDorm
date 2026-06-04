@@ -730,6 +730,84 @@ export default function AdminDormitoriesPage() {
                       <input type="text" className="input py-1 px-2 text-sm" value={floor.otherRoomsInfo || ''} onChange={(e) => setActiveDormFloors(prev => prev.map(f => f.id === floor.id ? { ...f, otherRoomsInfo: e.target.value } : f))} placeholder="Наприклад: комора, пральня..." />
                     </div>
                   </div>
+
+                  {/* Block sync section — only for block-type dormitories */}
+                  {activeDorm?.type === 'блочний' && (
+                    <div className="mt-4 pt-4 border-t border-gray-700/50">
+                      <div className="flex flex-col md:flex-row items-start md:items-end gap-3">
+                        <div>
+                          <label className="text-xs text-purple-400 block mb-1">🧱 Блоків на поверсі</label>
+                          <input
+                            type="number"
+                            min="1"
+                            className="input py-1 px-2 text-sm w-24 border-purple-500/30 focus:border-purple-500"
+                            value={floor.blocksCount ?? ''}
+                            onChange={(e) => setActiveDormFloors(prev => prev.map(f => f.id === floor.id ? { ...f, blocksCount: parseInt(e.target.value) || 0 } : f))}
+                            placeholder="4"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-purple-400 block mb-1">🚪 Кімнат у блоці</label>
+                          <input
+                            type="number"
+                            min="1"
+                            className="input py-1 px-2 text-sm w-24 border-purple-500/30 focus:border-purple-500"
+                            value={floor.roomsPerBlock ?? ''}
+                            onChange={(e) => setActiveDormFloors(prev => prev.map(f => f.id === floor.id ? { ...f, roomsPerBlock: parseInt(e.target.value) || 0 } : f))}
+                            placeholder="2"
+                          />
+                        </div>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await apiFetch(`api/admin/dormitories/floors/${floor.id}/sync-blocks`, {
+                                method: 'PATCH',
+                                body: {
+                                  blocksCount: Number(floor.blocksCount) || 0,
+                                  roomsPerBlock: Number(floor.roomsPerBlock) || 0,
+                                },
+                              });
+                              toast.success(`Блоки поверху ${floor.number} синхронізовано`);
+                              await openFloors(activeDormId);
+                            } catch (err: any) {
+                              toast.error(err?.message || 'Помилка синхронізації блоків');
+                            }
+                          }}
+                          className="py-1.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20"
+                        >
+                          🔄 Синхронізувати блоки
+                        </button>
+                      </div>
+
+                      {/* Display synced blocks with rooms */}
+                      {floor.blocks && floor.blocks.length > 0 && (
+                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {floor.blocks
+                            .sort((a: any, b: any) => a.number - b.number)
+                            .map((block: any) => (
+                            <div key={block.id} className="p-3 rounded-lg border border-purple-500/20 bg-purple-500/5">
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="text-sm font-bold text-purple-300">🧱 Блок {block.number}</span>
+                                <span className="text-xs text-gray-500">🛁</span>
+                                <span className="text-[10px] text-gray-500 ml-auto">{block.rooms?.length || 0} кімнат</span>
+                              </div>
+                              {block.rooms && block.rooms.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {block.rooms.map((room: any) => (
+                                    <span key={room.id} className="px-2 py-0.5 rounded bg-gray-800 text-xs text-gray-300 border border-gray-700">
+                                      {room.number}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-gray-600">Кімнати не призначені</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
               {activeDormFloors.length > 0 &&

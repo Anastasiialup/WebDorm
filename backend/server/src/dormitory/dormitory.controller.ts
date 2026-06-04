@@ -57,4 +57,15 @@ export class DormitoryController {
   ) {
     return this.dormitoryService.updateFloor(floorId, data, user);
   }
+
+  @Patch('floors/:floorId/sync-blocks')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  async syncBlocks(
+    @Param('floorId') floorId: string,
+    @Body() body: { blocksCount: number; roomsPerBlock: number },
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.dormitoryService.syncBlocksForFloor(floorId, body.blocksCount, body.roomsPerBlock);
+  }
 }

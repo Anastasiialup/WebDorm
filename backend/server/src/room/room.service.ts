@@ -57,6 +57,7 @@ export class RoomService {
         where: whereClause,
         include: {
           floor: { include: { dormitory: true } },
+          block: true,
           residents: {
             include: {
               user: true,
@@ -84,6 +85,8 @@ export class RoomService {
       dormitoryName: room.floor.dormitory.name,
       floorNumber: room.floor.number,
       floorId: room.floorId,
+      blockId: (room as any).blockId || null,
+      blockNumber: (room as any).block?.number || null,
       residents: room.residents.map((res) => ({
         id: res.id,
         name:
@@ -150,6 +153,7 @@ export class RoomService {
         isFurnished: data.isFurnished,
         status: data.status || RoomStatus.AVAILABLE,
         floor: { connect: { id: data.floorId } },
+        ...(data.blockId ? { block: { connect: { id: data.blockId } } } : {}),
       },
     });
   }
@@ -183,6 +187,7 @@ export class RoomService {
         isFurnished: data.isFurnished,
         status: data.status,
         ...(data.floorId ? { floorId: data.floorId } : {}),
+        ...(data.blockId !== undefined ? { blockId: data.blockId || null } : {}),
       },
       include: {
         floor: { include: { dormitory: true } }
@@ -250,7 +255,7 @@ export class RoomService {
           : managedIds.length > 0
             ? { dormitoryId: { in: managedIds } }
             : { dormitoryId: '__none__' },
-      include: { dormitory: true },
+      include: { dormitory: true, blocks: { orderBy: { number: 'asc' } } },
       orderBy: [{ dormitory: { name: 'asc' } }, { number: 'asc' }],
     });
   }

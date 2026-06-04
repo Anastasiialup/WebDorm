@@ -25,13 +25,16 @@ interface RoomData {
   dormitoryName: string;
   floorNumber: number;
   floorId: string;
+  blockId?: string;
+  blockNumber?: number;
   residents: Resident[];
 }
 
 interface Floor {
   id: string;
   number: number;
-  dormitory: { name: string };
+  dormitory: { name: string; type?: string };
+  blocks?: { id: string; number: number }[];
 }
 
 export default function AdminRoomsPage() {
@@ -59,6 +62,7 @@ export default function AdminRoomsPage() {
     status: 'AVAILABLE',
     isFurnished: false,
     floorId: '',
+    blockId: '',
   });
 
   useEffect(() => {
@@ -154,6 +158,7 @@ export default function AdminRoomsPage() {
       status: room.status,
       isFurnished: room.isFurnished || false,
       floorId: room.floorId || '',
+      blockId: room.blockId || '',
     });
     setIsModalOpen(true);
   }
@@ -169,6 +174,7 @@ export default function AdminRoomsPage() {
       status: 'AVAILABLE',
       isFurnished: false,
       floorId: floors[0]?.id || '',
+      blockId: '',
     });
     setIsModalOpen(true);
   }
@@ -268,7 +274,7 @@ export default function AdminRoomsPage() {
                   </td>
                   <td>
                     <div className="text-sm font-medium">{room.dormitoryName}</div>
-                    <div className="text-xs text-gray-500">Поверх {room.floorNumber}</div>
+                    <div className="text-xs text-gray-500">Поверх {room.floorNumber}{room.blockNumber ? ` • Блок ${room.blockNumber}` : ''}</div>
                   </td>
                   <td>
                     <div className="flex items-center gap-2">
@@ -412,11 +418,27 @@ export default function AdminRoomsPage() {
                     required 
                     className="input"
                     value={formData.floorId}
-                    onChange={(e) => setFormData({...formData, floorId: e.target.value})}
+                    onChange={(e) => setFormData({...formData, floorId: e.target.value, blockId: ''})}
                   >
                     <option value="">Оберіть поверх</option>
                     {floors.map(f => (
                       <option key={f.id} value={f.id}>{f.dormitory.name} — Поверх {f.number}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {formData.floorId && floors.find(f => f.id === formData.floorId)?.dormitory?.type === 'блочний' && (
+                <div>
+                  <label className="label text-purple-400">Блок</label>
+                  <select 
+                    className="input border-purple-500/30 focus:border-purple-500"
+                    value={formData.blockId}
+                    onChange={(e) => setFormData({...formData, blockId: e.target.value})}
+                  >
+                    <option value="">Без блоку</option>
+                    {floors.find(f => f.id === formData.floorId)?.blocks?.map(b => (
+                      <option key={b.id} value={b.id}>Блок {b.number}</option>
                     ))}
                   </select>
                 </div>

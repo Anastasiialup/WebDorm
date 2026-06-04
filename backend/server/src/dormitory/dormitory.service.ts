@@ -61,7 +61,13 @@ export class DormitoryService {
       where: whereClause,
       include: {
         floors: {
-          include: { rooms: true },
+          include: {
+            blocks: {
+              include: { rooms: { include: { residents: true } } },
+              orderBy: { number: 'asc' },
+            },
+            rooms: { include: { residents: true } },
+          },
           orderBy: { number: 'asc' },
         },
       },
@@ -84,7 +90,13 @@ export class DormitoryService {
       where: { id },
       include: {
         floors: {
-          include: { _count: { select: { rooms: true } } },
+          include: {
+            _count: { select: { rooms: true } },
+            blocks: {
+              include: { rooms: { include: { residents: true } } },
+              orderBy: { number: 'asc' },
+            },
+          },
           orderBy: { number: 'asc' },
         },
       },
@@ -218,15 +230,117 @@ export class DormitoryService {
       assertDormAccess(managedIds, dormId);
     }
 
-    return this.prisma.floor.update({
+    const updateData: any = {
+      staffRoomsCount: Number(data.staffRoomsCount),
+      restroomsCount: Number(data.restroomsCount),
+      showersCount: Number(data.showersCount),
+      kitchensCount: Number(data.kitchensCount),
+      otherRoomsInfo: data.otherRoomsInfo,
+      fireExtinguisherLocation: data.fireExtinguisherLocation,
+    };
+
+    if (data.blocksCount !== undefined) {
+      updateData.blocksCount = Number(data.blocksCount);
+    }
+    if (data.roomsPerBlock !== undefined) {
+      updateData.roomsPerBlock = Number(data.roomsPerBlock);
+    }
+
+    const updated = await this.prisma.floor.update({
       where: { id: floorId },
-      data: {
-        staffRoomsCount: Number(data.staffRoomsCount),
-        restroomsCount: Number(data.restroomsCount),
-        showersCount: Number(data.showersCount),
-        kitchensCount: Number(data.kitchensCount),
-        otherRoomsInfo: data.otherRoomsInfo,
-        fireExtinguisherLocation: data.fireExtinguisherLocation,
+      data: updateData,
+    });
+
+    if (data.blocksCount !== undefined && Number(data.blocksCount) > 0) {
+      await this.syncBlocks(
+        floorId,
+        Number(data.blocksCount),
+        data.roomsPerBlock ? Number(data.roomsPerBlock) : undefined,
+      );
+    }
+
+    return updated;
+  }
+
+  /**
+   * Sync blocks for a floor: create missing blocks 1..blocksCount,
+   * delete blocks with number > blocksCount,
+   * then auto-distribute unassigned rooms among blocks.
+   */
+  private async syncBlocks(
+    floorId: string,
+    blocksCount: number,
+    roomsPerBlock?: number,
+  ) {
+    if (blocksCount < 1) return;
+
+    const existing = await this.prisma.block.findMany({
+      where: { floorId },
+      select: { id: true, number: true },
+      orderBy: { number: 'asc' },
+    });
+
+    const existingNumbers = new Set(existing.map((b) => b.number));
+    const toCreate: { number: number; floorId: string }[] = [];
+
+    for (let n = 1; n <= blocksCount; n++) {
+      if (!existingNumbers.has(n)) {
+        toCreate.push({ number: n, floorId });
+      }
+    }
+
+    if (toCreate.length > 0) {
+      await this.prisma.block.createMany({ data: toCreate });
+    }
+
+    await this.prisma.block.deleteMany({
+      where: { floorId, number: { gt: blocksCount } },
+    });
+
+    // Auto-distribute unassigned rooms if roomsPerBlock is provided
+    if (roomsPerBlock && roomsPerBlock > 0) {
+      const blocks = await this.prisma.block.findMany({
+        where: { floorId },
+        orderBy: { number: 'asc' },
+      });
+
+      const unassignedRooms = await this.prisma.room.findMany({
+        where: { floorId, blockId: null },
+        orderBy: { number: 'asc' },
+      });
+
+      for (let i = 0; i < unassignedRooms.length; i++) {
+        const blockIndex = Math.floor(i / roomsPerBlock);
+        if (blockIndex < blocks.length) {
+          await this.prisma.room.update({
+            where: { id: unassignedRooms[i].id },
+            data: { blockId: blocks[blockIndex].id },
+          });
+        }
+      }
+    }
+  }
+
+  async syncBlocksForFloor(
+    floorId: string,
+    blocksCount: number,
+    roomsPerBlock: number,
+  ) {
+    await this.syncBlocks(floorId, blocksCount, roomsPerBlock);
+
+    await this.prisma.floor.update({
+      where: { id: floorId },
+      data: { blocksCount, roomsPerBlock },
+    });
+
+    return this.prisma.floor.findUnique({
+      where: { id: floorId },
+      include: {
+        blocks: {
+          include: { rooms: { include: { residents: true } } },
+          orderBy: { number: 'asc' },
+        },
+        rooms: { include: { residents: true } },
       },
     });
   }
