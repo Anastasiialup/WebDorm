@@ -19,7 +19,22 @@ export default async function DashboardPage() {
   // Fetch statistics based on role
   let stats: any = null;
   try {
-    if (user.role === 'ADMIN' || user.role === 'WATCHMAN') {
+    if (user.role === 'ADMIN') {
+      const [dormStats, financeStats, maintenanceStats] = await Promise.all([
+        apiFetch<any>('api/admin/stats/dormitory').catch(() => null),
+        apiFetch<any>('api/admin/stats/finance').catch(() => null),
+        apiFetch<any>('api/admin/stats/maintenance').catch(() => null)
+      ]);
+      // For ADMIN, we will combine the stats into an array of unified objects per dormitory
+      // assuming the stats arrays are returned in the same dormitory order
+      if (dormStats && dormStats.length > 0) {
+        stats = dormStats.map((d: any, index: number) => {
+          const f = financeStats && financeStats[index] ? financeStats[index] : {};
+          const m = maintenanceStats && maintenanceStats[index] ? maintenanceStats[index] : {};
+          return { ...d, ...f, ...m };
+        });
+      }
+    } else if (user.role === 'WATCHMAN') {
       stats = await apiFetch<any>('api/admin/stats/dormitory');
     } else if (user.role === 'ACCOUNTANT') {
       stats = await apiFetch<any>('api/admin/stats/finance');

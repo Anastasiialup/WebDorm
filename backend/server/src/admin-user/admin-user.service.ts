@@ -13,10 +13,16 @@ import {
   getManagedDormitoryIds,
   getRoomDormitoryId,
 } from '../common/staff-scope.util';
+import { TelegramService } from '../notification/telegram.service';
+import { EmailService } from '../notification/email.service';
 
 @Injectable()
 export class AdminUserService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private telegramService: TelegramService,
+    private emailService: EmailService,
+  ) {}
 
   async getResidents(
     query: any,
@@ -92,6 +98,7 @@ export class AdminUserService {
                   floor: { include: { dormitory: true } },
                 },
               },
+              warnings: true,
             },
           },
           applications: {
@@ -132,10 +139,78 @@ export class AdminUserService {
         checkInDate: user.resident?.checkInDate || null,
         paidUntil: user.resident?.paidUntil || null,
         hasBenefits: user.resident?.hasBenefits || false,
+        warningsCount: user.resident?.warnings?.length || 0,
       };
     });
 
     return { data, total, skip: Number(skip), take: Number(take) };
+  }
+
+  async getWarnings(residentId: string) {
+    const resident = await this.prisma.resident.findUnique({
+      where: { id: residentId },
+      include: {
+        warnings: {
+          orderBy: { issuedAt: 'desc' },
+          include: { issuedBy: { select: { firstName: true, lastName: true, role: true } } },
+        },
+      },
+    });
+
+    if (!resident) throw new NotFoundException('Resident not found');
+    return resident.warnings;
+  }
+
+  async addWarning(residentId: string, reason: string, actor: { id: string; role: Role }) {
+    if (actor.role !== Role.ADMIN && actor.role !== Role.WATCHMAN) {
+      throw new ForbiddenException('Тільки адміністратор або вахтер можуть видавати попередження');
+    }
+
+    const resident = await this.prisma.resident.findUnique({
+      where: { id: residentId },
+      include: { user: true },
+    });
+
+    if (!resident) throw new NotFoundException('Resident not found');
+
+    const newWarning = await this.prisma.warning.create({
+      data: {
+        residentId,
+        reason,
+        issuedById: actor.id,
+      },
+    });
+
+    const warningsCount = await this.prisma.warning.count({
+      where: { residentId },
+    });
+
+    const user = resident.user;
+    
+    // Notifications
+    const emailSubject = `Отримано нове попередження (${warningsCount}/3)`;
+    let emailHtml = `<p>Шановний(а) ${user.firstName || 'студенте'},</p>
+      <p>Вам було винесено попередження. Причина: <strong>${reason}</strong>.</p>
+      <p>Це ваше ${warningsCount}-е попередження.</p>`;
+    
+    let tgMsg = `⚠️ <b>Отримано нове попередження (${warningsCount}/3)</b>\n\nПричина: ${reason}`;
+
+    if (warningsCount >= 3) {
+      emailHtml += `<p style="color: red; font-weight: bold;">УВАГА: Ви отримали 3 або більше попереджень. Вашу справу передано на розгляд адміністрації для вирішення питання щодо виселення з гуртожитку.</p>`;
+      tgMsg += `\n\n🚨 <b>УВАГА:</b> Ви отримали 3 попередження. Вашу справу передано на розгляд щодо виселення з гуртожитку!`;
+    }
+
+    emailHtml += `<p>З повагою,<br/>Адміністрація гуртожитку</p>`;
+
+    if (user.notifyViaEmail && user.email) {
+      await this.emailService.sendDirectEmail(user.email, emailSubject, emailHtml).catch(e => console.error(e));
+    }
+
+    if (user.notifyViaTelegram && user.telegramChatId) {
+      await this.telegramService.sendDirectMessage(user.telegramChatId, tgMsg).catch(e => console.error(e));
+    }
+
+    return newWarning;
   }
 
   async getStaff(query: any) {

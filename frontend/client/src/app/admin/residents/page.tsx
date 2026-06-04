@@ -19,6 +19,7 @@ interface ResidentData {
   paidUntil: string | null;
   checkOutDate: string | null;
   hasBenefits: boolean;
+  warningsCount: number;
 }
 
 const appStatusLabels: Record<string, string> = {
@@ -69,6 +70,12 @@ export default function AdminResidentsPage() {
   const [historyResident, setHistoryResident] = useState<ResidentData | null>(null);
   const [residentCharges, setResidentCharges] = useState<any[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+
+  const [isWarningsModalOpen, setIsWarningsModalOpen] = useState(false);
+  const [warningsResident, setWarningsResident] = useState<ResidentData | null>(null);
+  const [residentWarnings, setResidentWarnings] = useState<any[]>([]);
+  const [loadingWarnings, setLoadingWarnings] = useState(false);
+  const [newWarningReason, setNewWarningReason] = useState('');
 
   useEffect(() => {
     load();
@@ -132,6 +139,36 @@ export default function AdminResidentsPage() {
       load();
     } catch (e) {
       toast.error('Помилка оновлення');
+    }
+  }
+
+  async function loadWarnings(resident: ResidentData) {
+    setWarningsResident(resident);
+    setIsWarningsModalOpen(true);
+    setLoadingWarnings(true);
+    try {
+      const res = await apiFetch<any[]>(`api/admin/users/residents/${resident.id}/warnings`);
+      setResidentWarnings(res || []);
+    } catch (e) {
+      toast.error('Помилка завантаження попереджень');
+    } finally {
+      setLoadingWarnings(false);
+    }
+  }
+
+  async function handleAddWarning() {
+    if (!newWarningReason.trim() || !warningsResident) return;
+    try {
+      await apiFetch(`api/admin/users/residents/${warningsResident.id}/warnings`, {
+        method: 'POST',
+        body: { reason: newWarningReason },
+      });
+      toast.success('Попередження додано');
+      setNewWarningReason('');
+      loadWarnings(warningsResident);
+      load(); // Reload main table to update warningsCount
+    } catch (e) {
+      toast.error('Помилка додавання попередження');
     }
   }
 
@@ -286,7 +323,19 @@ export default function AdminResidentsPage() {
                             </div>
                           ) : (
                             <div>
-                               <div className="font-bold text-gray-100">{r.firstName} {r.patronymic} {r.lastName}</div>
+                               <div className="font-bold text-gray-100 flex items-center flex-wrap gap-2">
+                                 <span>{r.firstName} {r.patronymic} {r.lastName}</span>
+                                 {r.warningsCount > 0 && r.warningsCount < 3 && (
+                                   <span className="text-[10px] bg-amber-500/20 text-amber-500 px-1.5 py-0.5 rounded border border-amber-500/30">
+                                     ⚠️ {r.warningsCount}
+                                   </span>
+                                 )}
+                                 {r.warningsCount >= 3 && (
+                                   <span className="text-[10px] bg-red-500/20 text-red-500 px-1.5 py-0.5 rounded border border-red-500/30 animate-pulse">
+                                     🚨 Кандидат на виселення
+                                   </span>
+                                 )}
+                               </div>
                             </div>
                           )}
                         </td>
@@ -398,6 +447,7 @@ export default function AdminResidentsPage() {
                                  >
                                    {r.roomNumber && r.roomNumber !== 'Не заселено' ? 'Переселити' : 'Поселити'}
                                  </button>
+                                <button onClick={() => loadWarnings(r)} className="text-orange-400 hover:text-orange-300 text-xs font-bold" title="Попередження">Попередження</button>
                                 <button onClick={() => loadResidentHistory(r)} className="text-emerald-400 hover:text-emerald-300 text-xs font-bold" title="Історія рахунків">Рахунки</button>
                                 <button onClick={() => { setEditingId(r.id); setEditForm({}); }} className="text-indigo-400 hover:text-indigo-300 text-xs">Редагувати</button>
                                 <button onClick={() => handleDelete(r.id)} className="text-red-400 hover:text-red-300 text-xs">Видалити</button>
@@ -636,6 +686,65 @@ export default function AdminResidentsPage() {
                  >
                     Закрити
                  </button>
+              </div>
+           </div>
+        </div>
+      )}
+
+      {/* Warnings Modal */}
+      {isWarningsModalOpen && warningsResident && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+           <div className="card w-full max-w-2xl p-8 space-y-6 shadow-2xl animate-slide-up overflow-y-auto max-h-[90vh]">
+              <div className="flex justify-between items-center border-b border-gray-805 pb-4">
+                 <div>
+                    <h2 className="text-xl font-bold text-gray-100">⚠️ Попередження: {warningsResident.firstName} {warningsResident.lastName}</h2>
+                    <p className="text-xs text-gray-400 mt-1">Кількість: {residentWarnings.length} {residentWarnings.length >= 3 && <span className="text-red-500 font-bold ml-2">🚨 Кандидат на виселення!</span>}</p>
+                 </div>
+                 <button 
+                   onClick={() => { setIsWarningsModalOpen(false); setWarningsResident(null); }}
+                   className="text-gray-500 hover:text-white text-lg cursor-pointer"
+                 >
+                    ✕
+                 </button>
+              </div>
+
+              <div className="space-y-4">
+                 <div className="flex gap-2">
+                    <input
+                      type="text"
+                      className="input flex-1"
+                      placeholder="Причина попередження..."
+                      value={newWarningReason}
+                      onChange={e => setNewWarningReason(e.target.value)}
+                    />
+                    <button onClick={handleAddWarning} disabled={!newWarningReason.trim()} className="btn-primary shrink-0">
+                       Додати
+                    </button>
+                 </div>
+
+                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wide mt-6">Історія попереджень</h3>
+                 {loadingWarnings ? (
+                    <div className="text-center py-8 text-gray-500 text-sm">Завантаження...</div>
+                 ) : residentWarnings.length === 0 ? (
+                    <div className="text-center py-8 text-gray-500 text-sm italic">Немає жодного попередження.</div>
+                 ) : (
+                    <div className="space-y-2">
+                       {residentWarnings.map((w, idx) => (
+                          <div key={w.id} className="p-3 bg-gray-900/50 border border-gray-800 rounded-lg">
+                             <div className="flex justify-between items-start">
+                                <div className="font-bold text-gray-200">
+                                   <span className="text-orange-500 mr-2">#{residentWarnings.length - idx}</span>
+                                   {w.reason}
+                                </div>
+                                <div className="text-[10px] text-gray-500 text-right shrink-0 min-w-[120px]">
+                                   <div>{new Date(w.issuedAt).toLocaleString('uk-UA')}</div>
+                                   <div>Видав(ла): {w.issuedBy?.firstName} {w.issuedBy?.lastName}</div>
+                                </div>
+                             </div>
+                          </div>
+                       ))}
+                    </div>
+                 )}
               </div>
            </div>
         </div>

@@ -39,6 +39,22 @@ export class AdminUserController {
     return this.adminUserService.getStaff(query);
   }
 
+  @Get('residents/:id/warnings')
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  async getWarnings(@Param('id') id: string) {
+    return this.adminUserService.getWarnings(id);
+  }
+
+  @Post('residents/:id/warnings')
+  @Roles(Role.ADMIN, Role.WATCHMAN)
+  async addWarning(
+    @Param('id') id: string,
+    @Body('reason') reason: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.adminUserService.addWarning(id, reason, user);
+  }
+
   @Post()
   @Roles(Role.ADMIN, Role.WATCHMAN)
   async createUser(@Body() data: any) {

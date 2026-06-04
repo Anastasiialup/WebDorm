@@ -141,24 +141,24 @@ export class StatsService {
   async getFinanceStats(user: { id: string; role: Role }) {
     const dorms = await this.getDormitoriesForUser(user);
     const results: any[] = [];
+    const now = new Date();
 
     for (const dorm of dorms) {
-      const payments = await this.prisma.payment.findMany({
+      const charges = await this.prisma.charge.findMany({
         where: {
-          user: {
-            resident: {
-              room: {
-                floor: { dormitoryId: dorm.id },
-              },
+          resident: {
+            room: {
+              floor: { dormitoryId: dorm.id },
             },
           },
         },
         select: {
           amount: true,
-          status: true,
           type: true,
-          paidAt: true,
+          dueDate: true,
+          isPaid: true,
           createdAt: true,
+          payment: { select: { status: true, paidAt: true } },
         },
       });
 
@@ -179,27 +179,38 @@ export class StatsService {
 
       // Monthly data for last 6 months
       const monthlyRevenue: Record<string, number> = {};
-      const now = new Date();
       for (let i = 5; i >= 0; i--) {
         const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         monthlyRevenue[key] = 0;
       }
 
-      payments.forEach((p) => {
-        if (p.status in statusStats) {
-          statusStats[p.status].count++;
-          statusStats[p.status].totalAmount += p.amount;
-        }
-        if (p.type in typeStats) {
-          typeStats[p.type] += p.amount;
+      charges.forEach((c) => {
+        let status = 'PENDING';
+        if (c.isPaid || c.payment?.status === PaymentStatus.PAID) {
+          status = 'PAID';
+        } else if (c.payment?.status === PaymentStatus.CANCELLED) {
+          status = 'CANCELLED';
+        } else if (c.dueDate < now) {
+          status = 'OVERDUE';
         }
 
-        if (p.status === PaymentStatus.PAID && p.paidAt) {
-          const date = new Date(p.paidAt);
+        if (status in statusStats) {
+          statusStats[status as keyof typeof statusStats].count++;
+          statusStats[status as keyof typeof statusStats].totalAmount += c.amount;
+        }
+
+        if (c.type in typeStats) {
+          typeStats[c.type] += c.amount;
+        }
+
+        if (status === 'PAID') {
+          // Use payment.paidAt if available, otherwise fallback to now (or maybe we don't know exact date)
+          const paidAt = c.payment?.paidAt || c.createdAt;
+          const date = new Date(paidAt);
           const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
           if (key in monthlyRevenue) {
-            monthlyRevenue[key] += p.amount;
+            monthlyRevenue[key] += c.amount;
           }
         }
       });
@@ -215,7 +226,7 @@ export class StatsService {
         statusStats,
         typeStats,
         monthlyTrends,
-        totalPayments: payments.length,
+        totalPayments: charges.length,
       });
     }
 

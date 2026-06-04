@@ -145,6 +145,7 @@ model User {
   sessions          Session[]
   pollVotes         PollVote[]
   managedDormitories Dormitory[] @relation("StaffDormitories")
+  warningsIssued    Warning[]
 
   @@map("users")
 }
@@ -319,6 +320,7 @@ model Resident {
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   room             Room?    @relation(fields: [roomId], references: [id])
   charges          Charge[]
+  warnings         Warning[]
 
   @@map("residents")
 }
@@ -521,3 +523,21 @@ model Inventory {
 
   @@map("inventory")
 }
+
+// ─────────────────────────────────────────
+// WARNINGS
+// ─────────────────────────────────────────
+
+model Warning {
+  id          String   @id @default(cuid())
+  residentId  String
+  reason      String
+  issuedAt    DateTime @default(now())
+  issuedById  String
+  
+  resident    Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  issuedBy    User     @relation(fields: [issuedById], references: [id])
+
+  @@map("warnings")
+}
+

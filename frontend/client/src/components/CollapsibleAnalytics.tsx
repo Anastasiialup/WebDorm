@@ -137,7 +137,7 @@ export default function CollapsibleAnalytics({
                   </>
                 )}
 
-                {userRole === "ACCOUNTANT" && (
+                {(userRole === "ADMIN" || userRole === "ACCOUNTANT") && (
                   <>
                     <BarChart
                       title="Кількість платежів за статусами"
