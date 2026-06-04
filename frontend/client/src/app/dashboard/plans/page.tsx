@@ -15,6 +15,7 @@ interface Room {
   area?: number | null;
   monthlyRate?: number | null;
   blockId?: string | null;
+  residents?: any[];
 }
 
 interface Block {
@@ -54,7 +55,7 @@ interface Dormitory {
 
 function getRoomStatus(room: Room): 'available' | 'occupied' | 'full' | 'maintenance' {
   if (room.status === 'MAINTENANCE') return 'maintenance';
-  const occ = room.currentOccupancy ?? 0;
+  const occ = room.currentOccupancy ?? room.residents?.length ?? 0;
   if (occ === 0) return 'available';
   if (occ >= room.capacity) return 'full';
   return 'occupied';
@@ -102,7 +103,7 @@ const statusConfig = {
 function RoomCard({ room }: { room: Room }) {
   const status = getRoomStatus(room);
   const cfg = statusConfig[status];
-  const occ = room.currentOccupancy ?? 0;
+  const occ = room.currentOccupancy ?? room.residents?.length ?? 0;
 
   return (
     <div className="relative group">
@@ -170,7 +171,7 @@ function RoomCard({ room }: { room: Room }) {
 function FloorOccupancyBar({ rooms }: { rooms: Room[] }) {
   if (rooms.length === 0) return null;
   const totalCapacity = rooms.reduce((s, r) => s + r.capacity, 0);
-  const totalOccupancy = rooms.reduce((s, r) => s + (r.currentOccupancy ?? 0), 0);
+  const totalOccupancy = rooms.reduce((s, r) => s + (r.currentOccupancy ?? r.residents?.length ?? 0), 0);
   const pct = totalCapacity > 0 ? Math.round((totalOccupancy / totalCapacity) * 100) : 0;
 
   let barColor = 'from-emerald-500 to-emerald-400';

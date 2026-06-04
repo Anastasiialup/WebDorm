@@ -320,15 +320,22 @@ export default function AdminRoomsPage() {
                     </div>
                   </td>
                   <td>
-                    <span className={`badge ${
-                      room.status === 'AVAILABLE' ? 'badge-green' :
-                      room.status === 'OCCUPIED' ? 'badge-blue' :
-                      room.status === 'FULL' ? 'badge-purple' : 'badge-red'
-                    }`}>
-                      {room.status === 'AVAILABLE' ? 'Вільна' :
-                       room.status === 'OCCUPIED' ? 'Зайнята' :
-                       room.status === 'FULL' ? 'Повна' : 'Ремонт'}
-                    </span>
+                    {(() => {
+                      const actualStatus = room.status === 'MAINTENANCE' ? 'MAINTENANCE' 
+                        : (room.occupancy >= room.capacity ? 'FULL' 
+                        : (room.occupancy > 0 ? 'OCCUPIED' : 'AVAILABLE'));
+                      return (
+                        <span className={`badge ${
+                          actualStatus === 'AVAILABLE' ? 'badge-green' :
+                          actualStatus === 'OCCUPIED' ? 'badge-blue' :
+                          actualStatus === 'FULL' ? 'badge-purple' : 'badge-red'
+                        }`}>
+                          {actualStatus === 'AVAILABLE' ? 'Вільна' :
+                           actualStatus === 'OCCUPIED' ? 'Зайнята' :
+                           actualStatus === 'FULL' ? 'Повна' : 'Ремонт'}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="text-right">
                     <div className="flex justify-end gap-2">
