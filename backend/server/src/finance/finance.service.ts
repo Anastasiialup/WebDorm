@@ -203,7 +203,7 @@ export class FinanceService {
           amount: charge.amount,
           status: 'PAID',
           type: charge.type,
-          description: `РћРїР»Р°С‚Р°: ${charge.description || 'Р Р°С…СѓРЅРѕРє'}`,
+          description: `Оплата: ${charge.description || 'Рахунок'}`,
           paidAt: new Date(),
         },
       });
@@ -386,7 +386,7 @@ export class FinanceService {
       const debtor = debtorsMap.get(res.id);
       debtor.missedCount += 1;
       debtor.missedPayments.push({
-        description: charge.description || 'Р Р°С…СѓРЅРѕРє',
+        description: charge.description || 'Рахунок',
         amount: charge.amount,
         dueDate: charge.dueDate,
       });
@@ -533,12 +533,12 @@ export class FinanceService {
       },
     });
 
-    if (!charge) throw new NotFoundException('Р Р°С…СѓРЅРѕРє РЅРµ Р·РЅР°Р№РґРµРЅРѕ');
-    if (charge.isPaid) throw new Error('Р Р°С…СѓРЅРѕРє РІР¶Рµ СЃРїР»Р°С‡РµРЅРѕ');
+    if (!charge) throw new NotFoundException('Рахунок не знайдено');
+    if (charge.isPaid) throw new Error('Рахунок вже сплачено');
 
     // Amount in cents
     const unitAmount = Math.round(charge.amount * 100);
-    const productName = charge.description || 'Р Р°С…СѓРЅРѕРє РіСѓСЂС‚РѕР¶РёС‚РєСѓ';
+    const productName = charge.description || 'Рахунок гуртожитку';
 
     const session = await this.stripe.checkout.sessions.create({
       payment_method_types: ['card'],
@@ -548,7 +548,7 @@ export class FinanceService {
             currency: 'uah',
             product_data: {
               name: productName,
-              description: `Р Р°С…СѓРЅРѕРє #${charge.id.slice(-6)}`,
+              description: `Рахунок #${charge.id.slice(-6)}`,
             },
             unit_amount: unitAmount,
           },
@@ -590,7 +590,7 @@ export class FinanceService {
               residentId,
               type: 'RENT',
               amount,
-              description: `РџРµСЂРµРґРїР»Р°С‚Р° РїСЂРѕР¶РёРІР°РЅРЅСЏ РЅР° ${months} РјС–СЃ.`,
+              description: `Передплата проживання на ${months} міс.`,
               dueDate: new Date(),
               isPaid: true,
               period: `Advance-${months}M`
@@ -605,7 +605,7 @@ export class FinanceService {
               amount,
               status: 'PAID',
               type: 'RENT',
-              description: `РџРµСЂРµРґРїР»Р°С‚Р° РїСЂРѕР¶РёРІР°РЅРЅСЏ РЅР° ${months} РјС–СЃ.`,
+              description: `Передплата проживання на ${months} міс.`,
               paidAt: new Date()
             }
           });
@@ -649,8 +649,8 @@ export class FinanceService {
       include: { room: true, user: true },
     }) as any;
 
-    if (!resident) throw new NotFoundException('РџСЂРѕС„С–Р»СЊ РјРµС€РєР°РЅС†СЏ РЅРµ Р·РЅР°Р№РґРµРЅРѕ');
-    if (!resident.roomId || !resident.room) throw new Error('РЎС‚СѓРґРµРЅС‚ РЅРµ Р·Р°СЃРµР»РµРЅРёР№ РІ РєС–РјРЅР°С‚Сѓ');
+    if (!resident) throw new NotFoundException('Профіль мешканця не знайдено');
+    if (!resident.roomId || !resident.room) throw new Error('Студент не заселений в кімнату');
 
     const baseRate = resident.room.monthlyRate || 800;
     const discount = resident.hasBenefits ? 0.5 : 1.0;
@@ -663,8 +663,8 @@ export class FinanceService {
           price_data: {
             currency: 'uah',
             product_data: {
-              name: `РџРµСЂРµРґРїР»Р°С‚Р° РїСЂРѕР¶РёРІР°РЅРЅСЏ (${months} РјС–СЃ.)`,
-              description: `РљС–РјРЅР°С‚Р° ${resident.room.number}. РўР°СЂРёС„: ${baseRate} в‚ґ/РјС–СЃ. ${resident.hasBenefits ? '(РџС–Р»СЊРіРѕРІР° Р·РЅРёР¶РєР° 50%)' : ''}`,
+              name: `Передплата проживання (${months} міс.)`,
+              description: `Кімната ${resident.room.number}. Тариф: ${baseRate} ₴/міс. ${resident.hasBenefits ? '(Пільгова знижка 50%)' : ''}`,
             },
             unit_amount: amount * 100,
           },
