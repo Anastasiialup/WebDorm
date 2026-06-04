@@ -296,14 +296,12 @@ export default function AdminResidentsPage() {
              <table className="webdorm-table">
                 <thead>
                    <tr>
-                      <th>ПІБ (Ім'я, По батькові, Прізвище)</th>
-                      <th>Email / Телефон</th>
+                      <th className="w-1/4">Студент</th>
+                      <th>Контакти</th>
                       <th>Кімната</th>
-                      <th>Дата заселення</th>
-                      <th>Дата виселення</th>
-                      <th>Пільги / Оплачено до</th>
-                      <th>Оплата</th>
-                      <th>Заява</th>
+                      <th>Проживання</th>
+                      <th>Фінанси (Оплачено до)</th>
+                      <th>Статуси</th>
                       <th className="text-right">Дії</th>
                    </tr>
                 </thead>
@@ -355,30 +353,31 @@ export default function AdminResidentsPage() {
                         <td><span className="badge badge-gray">{formatRoom(r.roomNumber)}</span></td>
                          <td>
                             {editingId === r.id ? (
-                              <input 
-                                type="date"
-                                className="input py-1 text-xs" 
-                                value={editForm.checkInDate ? editForm.checkInDate.substring(0, 10) : (r.checkInDate ? r.checkInDate.substring(0, 10) : '')} 
-                                onChange={e => setEditForm({...editForm, checkInDate: e.target.value})} 
-                              />
-                            ) : r.checkInDate ? (
-                              <span className="text-xs text-gray-300">{new Date(r.checkInDate).toLocaleDateString('uk-UA')}</span>
+                              <div className="flex gap-2 flex-col">
+                                <label className="text-[10px] text-gray-500">Заселення:</label>
+                                <input 
+                                  type="date"
+                                  className="input py-1 text-xs mb-1" 
+                                  value={editForm.checkInDate ? editForm.checkInDate.substring(0, 10) : (r.checkInDate ? r.checkInDate.substring(0, 10) : '')} 
+                                  onChange={e => setEditForm({...editForm, checkInDate: e.target.value})} 
+                                />
+                                <label className="text-[10px] text-gray-500">Виселення:</label>
+                                <input 
+                                  type="date"
+                                  className="input py-1 text-xs" 
+                                  value={editForm.checkOutDate ? editForm.checkOutDate.substring(0, 10) : (r.checkOutDate ? r.checkOutDate.substring(0, 10) : '')} 
+                                  onChange={e => setEditForm({...editForm, checkOutDate: e.target.value})} 
+                                />
+                              </div>
                             ) : (
-                              <span className="text-xs text-gray-500">—</span>
-                            )}
-                         </td>
-                         <td>
-                            {editingId === r.id ? (
-                              <input 
-                                type="date"
-                                className="input py-1 text-xs" 
-                                value={editForm.checkOutDate ? editForm.checkOutDate.substring(0, 10) : (r.checkOutDate ? r.checkOutDate.substring(0, 10) : '')} 
-                                onChange={e => setEditForm({...editForm, checkOutDate: e.target.value})} 
-                              />
-                            ) : r.checkOutDate ? (
-                              <span className="text-xs text-gray-300">{new Date(r.checkOutDate).toLocaleDateString('uk-UA')}</span>
-                            ) : (
-                              <span className="text-xs text-gray-500">—</span>
+                              <div>
+                                <div className="text-xs text-gray-300">
+                                  <span className="text-gray-500">З: </span>{r.checkInDate ? new Date(r.checkInDate).toLocaleDateString('uk-UA') : '—'}
+                                </div>
+                                <div className="text-xs text-gray-300">
+                                  <span className="text-gray-500">По: </span>{r.checkOutDate ? new Date(r.checkOutDate).toLocaleDateString('uk-UA') : '—'}
+                                </div>
+                              </div>
                             )}
                          </td>
                         <td>
@@ -402,7 +401,7 @@ export default function AdminResidentsPage() {
                              </div>
                            ) : (
                              <div>
-                                <div className="text-xs">{r.hasBenefits ? '🟢 Є пільги (50%)' : '🔴 Без пільг'}</div>
+                                <div className="text-xs">{r.hasBenefits ? '🟢 Пільги (50%)' : '🔴 Без пільг'}</div>
                                 <div className="text-[10px] text-gray-400 mt-1">
                                   До:{' '}
                                   <span className="font-semibold text-gray-300">
@@ -413,14 +412,14 @@ export default function AdminResidentsPage() {
                            )}
                         </td>
                         <td>
-                           <span className={`badge ${r.paymentStatus === 'PAID' ? 'badge-green' : r.paymentStatus === 'PENDING' ? 'badge-yellow' : 'badge-red'}`}>
-                             {payStatusLabels[r.paymentStatus] || r.paymentStatus}
-                           </span>
-                        </td>
-                        <td>
-                           <span className={`badge ${r.applicationStatus === 'APPROVED' ? 'badge-green' : r.applicationStatus === 'PENDING' ? 'badge-yellow' : 'badge-red'}`}>
-                             {appStatusLabels[r.applicationStatus] || r.applicationStatus}
-                           </span>
+                           <div className="flex flex-col gap-1 items-start">
+                             <span className={`badge text-[10px] ${r.paymentStatus === 'PAID' ? 'badge-green' : r.paymentStatus === 'PENDING' ? 'badge-yellow' : 'badge-red'}`} title="Статус оплати">
+                               💰 {payStatusLabels[r.paymentStatus] || r.paymentStatus}
+                             </span>
+                             <span className={`badge text-[10px] ${r.applicationStatus === 'APPROVED' ? 'badge-green' : r.applicationStatus === 'PENDING' ? 'badge-yellow' : 'badge-red'}`} title="Статус заяви">
+                               📄 {appStatusLabels[r.applicationStatus] || r.applicationStatus}
+                             </span>
+                           </div>
                         </td>
                         <td className="text-right">
                            {editingId === r.id ? (

@@ -146,9 +146,9 @@ export class AdminUserService {
     return { data, total, skip: Number(skip), take: Number(take) };
   }
 
-  async getWarnings(residentId: string) {
-    const resident = await this.prisma.resident.findUnique({
-      where: { id: residentId },
+  async getWarnings(userId: string) {
+    const resident = await this.prisma.resident.findFirst({
+      where: { userId },
       include: {
         warnings: {
           orderBy: { issuedAt: 'desc' },
@@ -161,13 +161,13 @@ export class AdminUserService {
     return resident.warnings;
   }
 
-  async addWarning(residentId: string, reason: string, actor: { id: string; role: Role }) {
+  async addWarning(userId: string, reason: string, actor: { id: string; role: Role }) {
     if (actor.role !== Role.ADMIN && actor.role !== Role.WATCHMAN) {
       throw new ForbiddenException('Тільки адміністратор або вахтер можуть видавати попередження');
     }
 
-    const resident = await this.prisma.resident.findUnique({
-      where: { id: residentId },
+    const resident = await this.prisma.resident.findFirst({
+      where: { userId },
       include: { user: true },
     });
 
@@ -175,14 +175,14 @@ export class AdminUserService {
 
     const newWarning = await this.prisma.warning.create({
       data: {
-        residentId,
+        residentId: resident.id,
         reason,
         issuedById: actor.id,
       },
     });
 
     const warningsCount = await this.prisma.warning.count({
-      where: { residentId },
+      where: { residentId: resident.id },
     });
 
     const user = resident.user;
