@@ -760,7 +760,7 @@ export default function AdminDormitoriesPage() {
                         <button
                           onClick={async () => {
                             try {
-                              await apiFetch(`api/admin/dormitories/floors/${floor.id}/sync-blocks`, {
+                              await apiFetch(`api/dormitories/floors/${floor.id}/sync-blocks`, {
                                 method: 'PATCH',
                                 body: {
                                   blocksCount: Number(floor.blocksCount) || 0,
