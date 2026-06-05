@@ -233,6 +233,7 @@ function AmenitiesBar({ floor }: { floor: Floor }) {
         >
           <span>{a.icon}</span>
           <span className="text-gray-300 font-medium">{a.count}</span>
+          <span className="text-gray-400 ml-1">{a.label}</span>
         </div>
       ))}
     </div>
@@ -254,9 +255,7 @@ function StatusLegend() {
 
 function FloorSection({ floor, isBlockType }: { floor: Floor; isBlockType: boolean }) {
   // Get all rooms for this floor (from blocks or flat list)
-  const allRooms: Room[] = isBlockType && floor.blocks && floor.blocks.length > 0
-    ? floor.blocks.flatMap(b => b.rooms)
-    : floor.rooms;
+  const allRooms: Room[] = floor.rooms;
 
   // Rooms that are NOT assigned to any block (for corridor/other types, or unassigned rooms)
   const unblockedRooms = floor.rooms.filter(r => !r.blockId);
@@ -366,7 +365,7 @@ export default function PlansPage() {
   async function loadPlans() {
     setLoading(true);
     try {
-      const res = await apiFetch<Dormitory[]>('api/dormitories/plans');
+      const res = await apiFetch<Dormitory[]>('api/dormitories/plans', { cache: 'no-store' });
       setDorms(res);
       if (res.length > 0) {
         setActiveDormId(res[0].id);
