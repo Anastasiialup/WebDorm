@@ -197,17 +197,37 @@ export class DormitoryService {
       orderBy: { number: 'asc' },
     });
 
+    const dorm = await this.prisma.dormitory.findUnique({
+      where: { id: dormitoryId },
+      select: { blocksPerFloor: true, roomsPerBlock: true },
+    });
+
     const existingNumbers = new Set(existing.map((f) => f.number));
-    const toCreate: { number: number; dormitoryId: string }[] = [];
+    const toCreate: { number: number; dormitoryId: string; blocksCount?: number | null; roomsPerBlock?: number | null }[] = [];
 
     for (let n = 1; n <= targetCount; n++) {
       if (!existingNumbers.has(n)) {
-        toCreate.push({ number: n, dormitoryId });
+        toCreate.push({ 
+          number: n, 
+          dormitoryId,
+          blocksCount: dorm?.blocksPerFloor || null,
+          roomsPerBlock: dorm?.roomsPerBlock || null,
+        });
       }
     }
 
     if (toCreate.length > 0) {
       await this.prisma.floor.createMany({ data: toCreate });
+      
+      if (dorm?.blocksPerFloor && dorm.blocksPerFloor > 0) {
+        const newFloors = await this.prisma.floor.findMany({
+          where: { dormitoryId, number: { in: toCreate.map(c => c.number) } },
+          select: { id: true },
+        });
+        for (const f of newFloors) {
+          await this.syncBlocks(f.id, dorm.blocksPerFloor, dorm.roomsPerBlock || undefined);
+        }
+      }
     }
 
     await this.prisma.floor.deleteMany({
