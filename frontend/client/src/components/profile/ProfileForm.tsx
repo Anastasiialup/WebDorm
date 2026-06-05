@@ -13,6 +13,9 @@ interface UserData {
   address: string;
   bio?: string;
   role?: string;
+  studentId?: string;
+  faculty?: string;
+  year?: number | string;
 }
 
 export default function ProfileForm() {
@@ -24,6 +27,9 @@ export default function ProfileForm() {
     email: '',
     address: '',
     bio: '',
+    studentId: '',
+    faculty: '',
+    year: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,6 +47,9 @@ export default function ProfileForm() {
           address: user.address || '',
           bio: user.bio || '',
           role: user.role || 'STUDENT',
+          studentId: (user as any).resident?.studentId || '',
+          faculty: (user as any).resident?.faculty || '',
+          year: (user as any).resident?.year || '',
         });
       } catch (err: any) {
         toast.error(err.message || 'Failed to load user data');
@@ -63,6 +72,9 @@ export default function ProfileForm() {
           phone: data.phone,
           address: data.address,
           bio: data.bio,
+          studentId: data.studentId,
+          faculty: data.faculty,
+          year: data.year,
         },
       });
       toast.success('Зміни збережено!');
@@ -145,6 +157,47 @@ export default function ProfileForm() {
           placeholder="Київ, вул. Шевченка, 12"
         />
       </div>
+
+      {data.role === 'STUDENT' && (
+        <>
+          <div className="w-full h-px bg-gray-800 my-4" />
+          <h3 className="text-sm font-semibold text-gray-400 px-1">Університетські дані</h3>
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-xs text-gray-500 font-semibold uppercase px-1">Студентський квиток</label>
+              <input 
+                type="text" 
+                value={data.studentId} 
+                onChange={(e) => setData({ ...data, studentId: e.target.value })}
+                className="input" 
+                placeholder="KB12345678"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-500 font-semibold uppercase px-1">Факультет</label>
+              <input 
+                type="text" 
+                value={data.faculty} 
+                onChange={(e) => setData({ ...data, faculty: e.target.value })}
+                className="input" 
+                placeholder="ФІКТ"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-500 font-semibold uppercase px-1">Курс</label>
+              <input 
+                type="number" 
+                min="1"
+                max="6"
+                value={data.year} 
+                onChange={(e) => setData({ ...data, year: e.target.value })}
+                className="input" 
+                placeholder="2"
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {data.role && data.role !== 'STUDENT' && (
         <div className="space-y-1">

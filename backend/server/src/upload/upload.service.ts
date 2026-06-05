@@ -257,13 +257,43 @@ export class UploadService {
     }
   }
 
-  async updateProfile(userId: string, data: { firstName?: string; lastName?: string; patronymic?: string; phone?: string; address?: string; bio?: string }) {
-    return this.prisma.user.update({
+  async updateProfile(userId: string, data: { firstName?: string; lastName?: string; patronymic?: string; phone?: string; address?: string; bio?: string; studentId?: string; faculty?: string; year?: number }) {
+    const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
-        ...data,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        patronymic: data.patronymic,
+        phone: data.phone,
+        address: data.address,
+        bio: data.bio,
         name: `${data.firstName || ''} ${data.patronymic || ''} ${data.lastName || ''}`.replace(/\s+/g, ' ').trim(),
       },
+      include: { resident: true },
     });
+
+    if (user.role === 'STUDENT' && (data.studentId !== undefined || data.faculty !== undefined || data.year !== undefined)) {
+      if (user.resident) {
+        await this.prisma.resident.update({
+          where: { userId },
+          data: {
+            studentId: data.studentId,
+            faculty: data.faculty,
+            year: data.year ? Number(data.year) : null,
+          },
+        });
+      } else {
+        await this.prisma.resident.create({
+          data: {
+            userId,
+            studentId: data.studentId,
+            faculty: data.faculty,
+            year: data.year ? Number(data.year) : null,
+          },
+        });
+      }
+    }
+
+    return user;
   }
 }

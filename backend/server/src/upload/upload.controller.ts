@@ -169,7 +169,7 @@ export class UploadController {
   @Patch('profile')
   async updateProfile(
     @CurrentUser('id') userId: string,
-    @Body() data: { firstName?: string; lastName?: string; patronymic?: string; phone?: string; address?: string; bio?: string },
+    @Body() data: { firstName?: string; lastName?: string; patronymic?: string; phone?: string; address?: string; bio?: string; studentId?: string; faculty?: string; year?: number },
   ) {
     return this.uploadService.updateProfile(userId, data);
   }
