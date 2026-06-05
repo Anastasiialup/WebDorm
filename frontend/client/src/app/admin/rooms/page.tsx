@@ -76,7 +76,7 @@ export default function AdminRoomsPage() {
 
   async function loadDormitories() {
     try {
-      const res = await apiFetch<any[]>('api/dormitories');
+      const res = await apiFetch<any[]>('api/dormitories', { cache: 'no-store' });
       setDormitories(res);
     } catch (e) {
       console.error(e);
@@ -94,7 +94,7 @@ export default function AdminRoomsPage() {
       query.append('skip', String(page * take));
       query.append('take', String(take));
       
-      const res = await apiFetch<{ data: RoomData[], total: number }>(`api/admin/rooms?${query.toString()}`);
+      const res = await apiFetch<{ data: RoomData[], total: number }>(`api/admin/rooms?${query.toString()}`, { cache: 'no-store' });
       setRooms(res.data);
       setTotal(res.total);
     } catch (e) {
@@ -106,7 +106,7 @@ export default function AdminRoomsPage() {
 
   async function loadFloors() {
     try {
-      const data = await apiFetch<Floor[]>('api/admin/rooms/meta/floors');
+      const data = await apiFetch<Floor[]>('api/admin/rooms/meta/floors', { cache: 'no-store' });
       setFloors(data);
     } catch (e) {
       console.error('Failed to load floors', e);
