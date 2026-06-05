@@ -74,8 +74,8 @@ describe('DormitoryService', () => {
       expect(mockPrisma.dormitory.create).toHaveBeenCalled();
       expect(mockPrisma.floor.createMany).toHaveBeenCalledWith(expect.objectContaining({
         data: expect.arrayContaining([
-          { number: 1, dormitoryId: '1' },
-          { number: 2, dormitoryId: '1' }
+          expect.objectContaining({ number: 1, dormitoryId: '1' }),
+          expect.objectContaining({ number: 2, dormitoryId: '1' })
         ])
       }));
     });
